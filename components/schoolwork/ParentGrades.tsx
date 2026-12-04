@@ -1,11 +1,12 @@
 'use client'
-// components/schoolwork/ParentGrades.tsx — parent: published grades of one child, averages per subject
+// components/schoolwork/ParentGrades.tsx — parent: published grades of one child, by subject and test
+// (no averages on purpose: parents see each test's grade, not computed means)
 
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { localDate } from '@/lib/utils'
 import {
-  type Lang, T, fmtDate, fmt20, gradeColor, on20, schoolYearOf, semesterOf, weightedAverage,
+  type Lang, T, fmtDate, gradeColor, on20, schoolYearOf, semesterOf,
 } from '@/lib/schoolwork'
 
 interface Line {
@@ -20,7 +21,6 @@ export default function ParentGrades({ studentId, lang = 'fr' }: { studentId: st
   const [lines, setLines]       = useState<Line[]>([])
   const [loading, setLoading]   = useState(true)
   const [semester, setSemester] = useState<1 | 2>(semesterOf(today))
-  const [openCourse, setOpenCourse] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -51,18 +51,9 @@ export default function ParentGrades({ studentId, lang = 'fr' }: { studentId: st
       m.get(l.course)!.push(l)
     }
     return Array.from(m.entries())
-      .map(([course, ls]) => ({
-        course, lines: ls.sort((a, b) => b.date.localeCompare(a.date)),
-        avg: weightedAverage(ls.map(l => ({ score: l.score, absent: l.absent, max: l.max, coef: l.coef }))),
-      }))
+      .map(([course, ls]) => ({ course, lines: ls.sort((a, b) => b.date.localeCompare(a.date)) }))
       .sort((a, b) => a.course.localeCompare(b.course))
   }, [lines, semester])
-
-  // Overall = plain mean of the subject averages (subject coefficients are not set in the app)
-  const general = useMemo(() => {
-    const avgs = bySubject.map(s => s.avg).filter((a): a is number => a !== null)
-    return avgs.length ? avgs.reduce((a, b) => a + b, 0) / avgs.length : null
-  }, [bySubject])
 
   if (!loading && lines.length === 0) return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl px-5 py-6 text-center" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
@@ -89,31 +80,23 @@ export default function ParentGrades({ studentId, lang = 'fr' }: { studentId: st
 
       {loading ? <div className="p-5"><div className="animate-pulse bg-slate-800 rounded-xl h-20" /></div> : (
         <>
-          <div className="px-5 py-4 flex items-center justify-between bg-gradient-to-r from-blue-600/15 to-transparent">
-            <p className="text-sm text-slate-300">{t.generalAvg}</p>
-            <p className={`text-2xl font-bold ${gradeColor(general)}`}>{fmt20(general)}<span className="text-sm text-slate-500">/20</span></p>
-          </div>
           {bySubject.length === 0 ? (
             <p className="px-5 py-6 text-center text-sm text-slate-500">{t.noGrades}</p>
           ) : (
             <div className="divide-y divide-slate-800">
               {bySubject.map(s => (
-                <div key={s.course}>
-                  <button onClick={() => setOpenCourse(c => c === s.course ? null : s.course)}
-                    className="w-full px-5 py-3 flex items-center justify-between text-start hover:bg-slate-800/40">
-                    <div>
-                      <p className="text-sm font-medium text-white">{s.course}</p>
-                      <p className="text-xs text-slate-500">{s.lines.length} {t.evaluations}</p>
-                    </div>
-                    <p className={`text-base font-bold ${gradeColor(s.avg)}`}>{fmt20(s.avg)}</p>
-                  </button>
-                  {openCourse === s.course && (
-                    <div className="px-5 pb-3 space-y-2">
+                <div key={s.course} className="px-5 py-3">
+                  <div className="flex items-baseline justify-between gap-3 mb-2">
+                    <p className="text-sm font-semibold text-white"><bdi>{s.course}</bdi></p>
+                    <p className="text-xs text-slate-500">{s.lines.length} {t.evaluations}</p>
+                  </div>
+                  {(
+                    <div className="space-y-2">
                       {s.lines.map((l, i) => (
                         <div key={i} className="bg-slate-800/50 rounded-lg px-3 py-2">
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="text-sm text-white truncate">{l.title}</p>
+                              <p className="text-sm text-white truncate"><bdi>{l.title}</bdi></p>
                               <p className="text-[11px] text-slate-500">{fmtDate(l.date, lang)} · {t.coefShort} {l.coef}</p>
                             </div>
                             {l.absent
@@ -122,7 +105,7 @@ export default function ParentGrades({ studentId, lang = 'fr' }: { studentId: st
                                   {l.score === null ? '—' : `${l.score}/${l.max}`}
                                 </p>}
                           </div>
-                          {l.comment && <p className="text-xs text-slate-400 mt-1 italic">« {l.comment} »</p>}
+                          {l.comment && <p className="text-xs text-slate-400 mt-1 italic">« <bdi>{l.comment}</bdi> »</p>}
                         </div>
                       ))}
                     </div>
