@@ -11,6 +11,9 @@ import { useSettingsStore }   from '@/stores/useSettingsStore'
 import { createClient }       from '@/lib/supabase/client'
 import ScheduleCard            from '@/components/teacher/ScheduleCard'
 import AttendanceModal         from '@/components/teacher/AttendanceModal'
+import TeacherHomework         from '@/components/schoolwork/TeacherHomework'
+import TeacherGrades           from '@/components/schoolwork/TeacherGrades'
+import { canUseGrades, T as SW } from '@/lib/schoolwork'
 import type { TeacherPlanningFull, Day } from '@/types'
 
 type Lang = 'fr' | 'en' | 'ar'
@@ -97,7 +100,7 @@ interface SessionHistory {
   total: number; present: number; absent: number; late: number
 }
 
-type Tab = 'today' | 'week' | 'history'
+type Tab = 'today' | 'week' | 'history' | 'homework' | 'grades'
 
 const STATUS_DOT: Record<string, string> = {
   present: 'bg-green-400', absent: 'bg-red-400', late: 'bg-yellow-400',
@@ -124,6 +127,7 @@ export default function TeacherPage() {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [details,  setDetails]  = useState<Record<string, any[]>>({})
 
+  const gradesOn  = canUseGrades(profile?.schools)
   const todayName = getTodayName()
   const hour = new Date().getHours()
   const greeting = hour < 12 ? ui.greetMorning : hour < 18 ? ui.greetAfternoon : ui.greetEvening
@@ -267,12 +271,14 @@ export default function TeacherPage() {
       </div>
 
       {/* ── Tabs ─────────────────────────────────────── */}
-      <div className={`flex gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1 w-fit
+      <div className={`flex gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1 max-w-full w-fit overflow-x-auto
         ${isRtl ? 'flex-row-reverse' : ''}`}>
         {([
           { key: 'today'  as Tab, label: ui.tabToday,   badge: todaySlots.length > 0 ? todaySlots.length : null },
           { key: 'week'   as Tab, label: ui.tabWeek,    badge: null },
           { key: 'history'as Tab, label: ui.tabHistory, badge: null },
+          { key: 'homework' as Tab, label: SW[lang].homework, badge: null },
+          ...(gradesOn ? [{ key: 'grades' as Tab, label: SW[lang].grades, badge: null }] : []),
         ]).map(({ key, label, badge }) => (
           <button key={key} onClick={() => setTab(key)}
             className={`px-3 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap
@@ -289,7 +295,11 @@ export default function TeacherPage() {
       </div>
 
       {/* ── Content ──────────────────────────────────── */}
-      {scheduleLoading ? (
+      {tab === 'homework' && profile ? (
+        <TeacherHomework slots={allSlots} teacherId={profile.id} schoolId={profile.school_id} lang={lang} />
+      ) : tab === 'grades' && profile ? (
+        <TeacherGrades slots={allSlots} teacherId={profile.id} schoolId={profile.school_id} lang={lang} />
+      ) : scheduleLoading ? (
         <div className="flex items-center justify-center py-16">
           <svg className="w-6 h-6 text-blue-400 animate-spin" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />

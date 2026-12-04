@@ -7,13 +7,18 @@ import { useRouter } from 'next/navigation'
 import { LogoIcon } from '@/components/shared/LogoIcon'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import ParentPayments from '@/components/payments/ParentPayments'
+import ParentHomework from '@/components/schoolwork/ParentHomework'
+import ParentGrades from '@/components/schoolwork/ParentGrades'
+import { canUseGrades } from '@/lib/schoolwork'
 
 interface Child {
     id: string
     name: string
     massar_code: string
+    group_id: string | null
     group_name: string
     school_name: string
+    grades_on: boolean
 }
 
 interface ChildStats {
@@ -125,7 +130,7 @@ export default function ParentDashboard() {
             // Fetch ALL children with this parent email
             const { data: studentsData } = await supabase
                 .from('students')
-                .select('id, name, massar_code, groups(name), schools(name)')
+                .select('id, name, massar_code, group_id, groups(name), schools(name, plan, status)')
                 .eq('parent_email', user.email)
 
             if (!studentsData || studentsData.length === 0) {
@@ -138,8 +143,10 @@ export default function ParentDashboard() {
                 id:          s.id,
                 name:        s.name,
                 massar_code: s.massar_code,
+                group_id:    s.group_id ?? null,
                 group_name:  s.groups?.name ?? '—',
                 school_name: s.schools?.name ?? '—',
+                grades_on:   canUseGrades(s.schools),
             }))
 
             setChildren(childList)
@@ -377,6 +384,18 @@ export default function ParentDashboard() {
                         </div>
                     )}
                 </div>
+
+                {/* Homework (all plans) */}
+                {selectedChild && (
+                    <ParentHomework key={'hw-' + selectedChild.id} groupId={selectedChild.group_id}
+                        lang={(language || 'fr') as 'fr' | 'en' | 'ar'} />
+                )}
+
+                {/* Test grades (Growth / Premium, and during the trial) */}
+                {selectedChild?.grades_on && (
+                    <ParentGrades key={'gr-' + selectedChild.id} studentId={selectedChild.id}
+                        lang={(language || 'fr') as 'fr' | 'en' | 'ar'} />
+                )}
 
                 {/* Payments */}
                 {selectedChild && (
