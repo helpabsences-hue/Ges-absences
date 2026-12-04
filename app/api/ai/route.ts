@@ -7,6 +7,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import {
   type Payment, MONTH_NAMES, PAYMENT_COLUMNS, SCHOOL_MONTHS, currentSchoolYear, unpaidMonths,
 } from '@/lib/payments'
+import { buildHomeworkSummary, buildGradesSummary, buildJustificationSummary } from '@/lib/aiSchoolwork'
 
 
 function getGroq() {
@@ -368,7 +369,7 @@ function buildSystemPrompt(stats: any, adminName: string, langStr: string) {
     .filter((s: any) => s.total > 0 && s.absent / s.total > 0.25)
 
   return [
-    'Tu es un assistant IA dans Attendefy (gestion des absences et des paiements scolaires).',
+    'Tu es un assistant IA dans Attendefy (gestion scolaire: absences, justifications d\'absence, devoirs, notes des contrôles et paiements).',
     'Tu aides ' + adminName + '. Réponds en ' + langStr + '. Sois concis et professionnel. Utilise **gras** pour les noms importants et • pour les listes. IMPORTANT: Utilise exactement les noms de jours fournis dans les données — ne les traduis pas ou ne les change pas.',
     '',
     '=== STATISTIQUES GÉNÉRALES ===',
@@ -483,11 +484,15 @@ async function generateReport(supabase: any, school_id: string, payload: any) {
 // ── HANDLE CHAT ──────────────────────────────────────────────────────
 async function handleChat(supabase: any, school_id: string, payload: any, adminName: string) {
   const { messages, lang = 'fr' } = payload
-  const [rows, recent, alerts, paymentSummary] = await Promise.all([
+  const [rows, recent, alerts, paymentSummary, homeworkSummary, gradesSummary, justifSummary] = await Promise.all([
     fetchData(supabase, school_id),
     fetchRecent(supabase, school_id),
     fetchAlerts(supabase, school_id),
     buildPaymentSummary(supabase, school_id).catch(() => ''),
+    // A missing table (SQL not run yet) must not break the assistant: just leave that part out
+    buildHomeworkSummary(supabase, school_id).catch(() => ''),
+    buildGradesSummary(supabase, school_id).catch(() => ''),
+    buildJustificationSummary(supabase, school_id).catch(() => ''),
   ])
   const stats   = buildStats(rows, alerts)
   const langStr = lang === 'ar' ? 'arabe' : lang === 'en' ? 'anglais' : 'français'
@@ -507,7 +512,7 @@ async function handleChat(supabase: any, school_id: string, payload: any, adminN
   const system = buildSystemPrompt(stats, adminName, langStr) +
     `\n\n=== ABSENCES DES 7 DERNIERS JOURS (${recentAbsents.length} absences) ===\n` +
     (recentSummary || 'Aucune absence récente') +
-    paymentSummary
+    paymentSummary + homeworkSummary + gradesSummary + justifSummary
 
   const history = messages.slice(0, -1)
     .map((m: any) => (m.role === 'user' ? 'User: ' : 'Assistant: ') + m.content)
