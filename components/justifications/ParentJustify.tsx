@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import {
   type Lang, type Justification, type ReasonType, T, REASONS, MAX_DAYS, ACCEPTED_FILES,
   daysBetween, uploadCertificate, removeCertificate, openCertificate, statusBadge,
@@ -11,7 +12,7 @@ import {
 const fmt = (d: string, lang: Lang) => new Date(d + 'T00:00:00').toLocaleDateString(
   lang === 'ar' ? 'ar-MA' : lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short' })
 export const periodLabel = (j: { date_from: string; date_to: string }, lang: Lang) =>
-  j.date_from === j.date_to ? fmt(j.date_from, lang) : `${fmt(j.date_from, lang)} → ${fmt(j.date_to, lang)}`
+  j.date_from === j.date_to ? fmt(j.date_from, lang) : `${fmt(j.date_from, lang)} – ${fmt(j.date_to, lang)}`
 
 // ── Form (modal) ───────────────────────────────────────────────────────────────
 export function JustifyModal({ studentId, schoolId, parentId, date, lang = 'fr', onClose, onSent }: {
@@ -100,9 +101,10 @@ export function JustificationList({ items, parentId, lang = 'fr', onChanged }: {
   items: Justification[]; parentId: string; lang?: Lang; onChanged: () => void
 }) {
   const t = T[lang]
+  const [toDelete, setToDelete] = useState<Justification | null>(null)
   const remove = async (j: Justification) => {
-    if (!confirm(t.confirmDelete)) return
     const { error } = await createClient().from('absence_justifications').delete().eq('id', j.id)
+    setToDelete(null)
     if (!error) { await removeCertificate(j.attachment_path); onChanged() }
   }
   if (items.length === 0) return null
@@ -123,16 +125,19 @@ export function JustificationList({ items, parentId, lang = 'fr', onChanged }: {
                     📎 <span className="underline break-all">{j.attachment_name ?? t.viewFile}</span>
                   </button>
                 )}
-                {j.review_note && <p className="text-xs text-slate-300 mt-1"><span className="text-slate-500">{t.note} :</span> {j.review_note}</p>}
+                {j.review_note && <p className="text-xs text-slate-300 mt-1"><span className="text-slate-500">{t.note} :</span> <bdi>{j.review_note}</bdi></p>}
               </div>
               <span className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg ${statusBadge(j.status)}`}>{t[j.status]}</span>
             </div>
             {j.status === 'pending' && j.submitted_by === parentId && (
-              <button onClick={() => remove(j)} className="mt-1 text-xs text-red-400/80 hover:text-red-400">{t.delete}</button>
+              <button onClick={() => setToDelete(j)} className="mt-1 text-xs text-red-400/80 hover:text-red-400">{t.delete}</button>
             )}
           </div>
         ))}
       </div>
+      <ConfirmDialog open={!!toDelete} title={t.confirmDelete} message={toDelete ? periodLabel(toDelete, lang) : ''}
+        confirmLabel={t.delete} cancelLabel={t.cancel}
+        onConfirm={() => toDelete && remove(toDelete)} onCancel={() => setToDelete(null)} />
     </div>
   )
 }

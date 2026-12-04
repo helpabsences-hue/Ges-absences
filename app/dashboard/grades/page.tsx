@@ -199,7 +199,7 @@ export default function GradesAdminPage() {
                 return (
                   <div key={e.id} className="px-4 py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm text-white truncate"><span className="text-blue-300">{e.course}</span> · {e.title}</p>
+                      <p className="text-sm text-white truncate"><bdi className="text-blue-300">{e.course}</bdi> · <bdi>{e.title}</bdi></p>
                       <p className="text-xs text-slate-500">{fmtDate(e.eval_date, lang)} · {t.coefShort} {e.coefficient} · /{e.max_score} · {e.grades.filter(g => g.score !== null).length} {t.entered}</p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">

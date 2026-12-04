@@ -121,7 +121,7 @@ export async function openAttachment(path: string) {
   // Open the tab first (popup blockers), then point it at a short-lived signed link
   const win = window.open('', '_blank')
   const { data, error } = await (await browserClient()).storage.from('homework').createSignedUrl(path, 600)
-  if (error || !data?.signedUrl) { win?.close(); alert('Fichier introuvable.'); return }
+  if (error || !data?.signedUrl) { win?.close(); (await import('sonner')).toast.error('Fichier introuvable.'); return }
   if (win) win.location.href = data.signedUrl; else window.location.href = data.signedUrl
 }
 

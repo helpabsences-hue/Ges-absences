@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { localDate } from '@/lib/utils'
 import type { TeacherPlanningFull } from '@/types'
 import {
@@ -26,7 +27,7 @@ export default function TeacherHomework({ slots, teacherId, schoolId, lang }: Pr
     for (const s of slots) {
       const key = `${s.group_id}|${s.course_id}`
       if (!m.has(key)) m.set(key, { key, group_id: s.group_id, course_id: s.course_id,
-        label: `${s.groups?.name ?? '—'} · ${s.courses?.name ?? '—'}` })
+        label: `\u2068${s.groups?.name ?? '—'}\u2069 · \u2068${s.courses?.name ?? '—'}\u2069` })
     }
     return Array.from(m.values()).sort((a, b) => a.label.localeCompare(b.label))
   }, [slots])
@@ -38,6 +39,7 @@ export default function TeacherHomework({ slots, teacherId, schoolId, lang }: Pr
   const [busy, setBusy]       = useState(false)
   const [err, setErr]         = useState('')
   const [showPast, setShowPast] = useState(false)
+  const [toDelete, setToDelete] = useState<Homework | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -98,9 +100,9 @@ export default function TeacherHomework({ slots, teacherId, schoolId, lang }: Pr
   }
 
   const remove = async (h: Homework) => {
-    if (!confirm(t.confirmDelete)) return
     const { error } = await createClient().from('homework').delete().eq('id', h.id)
     if (!error) { await removeAttachment(h.attachment_path); setItems(prev => prev.filter(x => x.id !== h.id)) }
+    setToDelete(null)
   }
 
   const upcoming = items.filter(h => h.due_date >= today)
@@ -115,7 +117,7 @@ export default function TeacherHomework({ slots, teacherId, schoolId, lang }: Pr
     <div key={h.id} className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs text-blue-300 font-medium">{h.groups?.name} · {h.courses?.name}</p>
+          <p className="text-xs text-blue-300 font-medium"><bdi>{h.groups?.name}</bdi> · <bdi>{h.courses?.name}</bdi></p>
           <p className="text-sm font-semibold text-white mt-0.5 break-words">{h.title}</p>
           {h.description && <p className="text-xs text-slate-400 mt-1 whitespace-pre-line break-words">{h.description}</p>}
           {h.attachment_path && (
@@ -133,7 +135,7 @@ export default function TeacherHomework({ slots, teacherId, schoolId, lang }: Pr
       </div>
       <div className="flex gap-3 mt-2 text-xs">
         <button onClick={() => openEdit(h)} className="text-slate-400 hover:text-white">{t.edit}</button>
-        <button onClick={() => remove(h)} className="text-red-400/80 hover:text-red-400">{t.delete}</button>
+        <button onClick={() => setToDelete(h)} className="text-red-400/80 hover:text-red-400">{t.delete}</button>
       </div>
     </div>
   )
@@ -163,6 +165,10 @@ export default function TeacherHomework({ slots, teacherId, schoolId, lang }: Pr
           {showPast && past.map(card)}
         </>
       )}
+
+      <ConfirmDialog open={!!toDelete} title={t.confirmDelete} message={toDelete?.title ?? ''}
+        confirmLabel={t.delete} cancelLabel={t.cancel}
+        onConfirm={() => toDelete && remove(toDelete)} onCancel={() => setToDelete(null)} />
 
       {/* ── Form ── */}
       {editing && (

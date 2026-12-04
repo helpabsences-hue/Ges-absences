@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { localDate } from '@/lib/utils'
 import type { TeacherPlanningFull } from '@/types'
 import {
@@ -24,7 +25,7 @@ export default function TeacherGrades({ slots, teacherId, schoolId, lang }: Prop
     for (const s of slots) {
       const key = `${s.group_id}|${s.course_id}`
       if (!m.has(key)) m.set(key, { key, group_id: s.group_id, course_id: s.course_id,
-        label: `${s.groups?.name ?? '—'} · ${s.courses?.name ?? '—'}` })
+        label: `\u2068${s.groups?.name ?? '—'}\u2069 · \u2068${s.courses?.name ?? '—'}\u2069` })
     }
     return Array.from(m.values()).sort((a, b) => a.label.localeCompare(b.label))
   }, [slots])
@@ -37,6 +38,7 @@ export default function TeacherGrades({ slots, teacherId, schoolId, lang }: Prop
   const [rows, setRows]   = useState<Row[]>([])
   const [busy, setBusy]   = useState(false)
   const [msg, setMsg]     = useState<{ ok: boolean; text: string } | null>(null)
+  const [ask, setAsk]     = useState<'publish' | 'delete' | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -105,7 +107,6 @@ export default function TeacherGrades({ slots, teacherId, schoolId, lang }: Prop
 
   const saveGrades = async (publish?: boolean) => {
     if (!open || hasInvalid) return
-    if (publish === true && !confirm(t.confirmPublish)) return
     setBusy(true); setMsg(null)
     const supabase = createClient()
     const payload = rows.map(r => ({
@@ -129,7 +130,7 @@ export default function TeacherGrades({ slots, teacherId, schoolId, lang }: Prop
   }
 
   const removeTest = async (e: Evaluation) => {
-    if (!confirm(t.confirmDeleteTest)) return
+    setAsk(null)
     const { error } = await createClient().from('evaluations').delete().eq('id', e.id)
     if (!error) { setOpen(null); load() }
   }
@@ -147,7 +148,7 @@ export default function TeacherGrades({ slots, teacherId, schoolId, lang }: Prop
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs text-blue-300">{open.groups?.name} · {open.courses?.name}</p>
+            <p className="text-xs text-blue-300"><bdi>{open.groups?.name}</bdi> · <bdi>{open.courses?.name}</bdi></p>
             <h3 className="text-lg font-bold text-white">{open.title}</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {fmtDate(open.eval_date, lang)} · {open.semester === 1 ? t.s1 : t.s2} · {t.coefShort} {open.coefficient} · /{open.max_score}
@@ -203,11 +204,18 @@ export default function TeacherGrades({ slots, teacherId, schoolId, lang }: Prop
           <button onClick={() => saveGrades(false)} disabled={busy}
             className="flex-1 bg-slate-800 hover:bg-slate-700 text-amber-400 text-sm font-semibold py-2.5 rounded-xl">{t.unpublish}</button>
         ) : (
-          <button onClick={() => saveGrades(true)} disabled={busy || hasInvalid}
+          <button onClick={() => setAsk('publish')} disabled={busy || hasInvalid}
             className="flex-1 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white text-sm font-semibold py-2.5 rounded-xl">{t.publish}</button>
         )}
       </div>
-      <button onClick={() => removeTest(open)} className="text-xs text-red-400/80 hover:text-red-400">{t.delete}</button>
+      <button onClick={() => setAsk('delete')} className="text-xs text-red-400/80 hover:text-red-400">{t.delete}</button>
+
+      <ConfirmDialog open={ask === 'publish'} tone="success" title={t.publish} message={t.confirmPublish}
+        confirmLabel={t.publish} cancelLabel={t.cancel} loading={busy}
+        onConfirm={() => { setAsk(null); saveGrades(true) }} onCancel={() => setAsk(null)} />
+      <ConfirmDialog open={ask === 'delete'} title={t.delete} message={t.confirmDeleteTest}
+        confirmLabel={t.delete} cancelLabel={t.cancel}
+        onConfirm={() => removeTest(open)} onCancel={() => setAsk(null)} />
     </div>
   )
 
@@ -231,7 +239,7 @@ export default function TeacherGrades({ slots, teacherId, schoolId, lang }: Prop
           className="w-full text-start bg-slate-900 border border-slate-800 hover:border-slate-600 rounded-xl px-4 py-3 transition">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs text-blue-300">{e.groups?.name} · {e.courses?.name}</p>
+              <p className="text-xs text-blue-300"><bdi>{e.groups?.name}</bdi> · <bdi>{e.courses?.name}</bdi></p>
               <p className="text-sm font-semibold text-white truncate">{e.title}</p>
               <p className="text-xs text-slate-500">{fmtDate(e.eval_date, lang)} · {e.semester === 1 ? 'S1' : 'S2'} · {e.filled} {t.entered}</p>
             </div>

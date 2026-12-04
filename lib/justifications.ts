@@ -62,7 +62,7 @@ export async function removeCertificate(path: string | null) {
 export async function openCertificate(path: string) {
   const win = window.open('', '_blank')
   const { data, error } = await (await browserClient()).storage.from('justifications').createSignedUrl(path, 600)
-  if (error || !data?.signedUrl) { win?.close(); alert('Fichier introuvable.'); return }
+  if (error || !data?.signedUrl) { win?.close(); (await import('sonner')).toast.error('Fichier introuvable.'); return }
   if (win) win.location.href = data.signedUrl; else window.location.href = data.signedUrl
 }
 
