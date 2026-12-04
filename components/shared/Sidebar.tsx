@@ -220,6 +220,7 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import type { Role } from '@/types'
 import { LogoIcon } from './LogoIcon'
+import { createClient } from '@/lib/supabase/client'
 
 type Lang = 'fr' | 'en' | 'ar'
 
@@ -232,6 +233,7 @@ const NAV_LABELS: Record<string, Record<Lang, string>> = {
   '/dashboard/fields':      { fr: 'Filières',         en: 'Fields',         ar: 'الشُّعَب'       },
   '/dashboard/courses':     { fr: 'Matières',         en: 'Courses',        ar: 'المواد'         },
   '/dashboard/planning':    { fr: 'Planning',         en: 'Planning',       ar: 'الجدول الزمني'  },
+  '/dashboard/justifications': { fr: 'Justifications', en: 'Justifications', ar: 'التبريرات'   },
   '/dashboard/homework':    { fr: 'Devoirs',          en: 'Homework',       ar: 'الواجبات'       },
   '/dashboard/grades':      { fr: 'Notes',            en: 'Grades',         ar: 'النقط'          },
   '/dashboard/reports':     { fr: 'Rapports',         en: 'Reports',        ar: 'التقارير'       },
@@ -276,6 +278,9 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard/planning', roles: ['super_admin','admin'], icon:
     <svg className={IC} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg> },
 
+  { href: '/dashboard/justifications', roles: ['super_admin','admin'], icon:
+    <svg className={IC} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2zM9 8h1"/></svg> },
+
   { href: '/dashboard/homework', roles: ['super_admin','admin'], icon:
     <svg className={IC} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg> },
 
@@ -311,6 +316,16 @@ export default function Sidebar() {
 
   useEffect(() => { setMobileOpen(false) }, [pathname])
 
+  // Number of parent justifications waiting for review (badge in the menu)
+  const [pendingJustifs, setPendingJustifs] = useState(0)
+  useEffect(() => {
+    if (!profile?.school_id || !['super_admin', 'admin'].includes(profile.role)) return
+    createClient().from('absence_justifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('school_id', profile.school_id).eq('status', 'pending')
+      .then(({ count }) => setPendingJustifs(count ?? 0))
+  }, [profile?.school_id, profile?.role, pathname])
+
   if (!profile) return null
 
   const visibleNav = NAV_ITEMS.filter(item => item.roles.includes(profile.role))
@@ -345,7 +360,7 @@ export default function Sidebar() {
       </div>
 
       {/* ── Nav ── */}
-      <nav className="flex-1 min-h-0 px-2 py-1.5 space-y-0.5 overflow-hidden">
+      <nav className="flex-1 min-h-0 px-2 py-1.5 space-y-0.5 overflow-y-auto">
         {visibleNav.map((item) => {
           const active = isActive(item.href)
           const label  = NAV_LABELS[item.href]?.[lang] ?? item.href
@@ -375,6 +390,11 @@ export default function Sidebar() {
               <span className={`truncate leading-none ${isRtl ? 'text-right flex-1' : ''}`}>
                 {label}
               </span>
+              {item.href === '/dashboard/justifications' && pendingJustifs > 0 && (
+                <span className={`${isRtl ? 'mr-auto' : 'ml-auto'} shrink-0 min-w-[18px] text-center text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950`}>
+                  {pendingJustifs}
+                </span>
+              )}
               {isAI && !active && (
                 <span className="ml-auto shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-violet-500/20 text-violet-400 border border-violet-500/20">
                   AI

@@ -21,6 +21,7 @@ export interface AbsenceRow {
   id: string; studentName: string; massarCode: string; groupName: string
   courseName: string; date: string; timeSlot: string
   status: 'absent' | 'late'; reason: string; justified: boolean
+  pending?: boolean   // a parent justification is waiting for review
   durationMinutes: number
 }
 

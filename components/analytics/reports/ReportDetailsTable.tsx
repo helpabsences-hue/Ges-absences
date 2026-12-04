@@ -165,7 +165,7 @@ interface Labels {
   colStudent: string; colClass: string; colCourse: string; colDate: string
   colType: string; colHours: string; colReason: string; colState: string
   absentBadge: string; lateBadge: string
-  justified: string; notJustified: string
+  justified: string; notJustified: string; pending?: string
   hours: string
 }
 
@@ -278,9 +278,9 @@ export function ReportDetailsTable({
                   </td>
                   <td className="px-4 sm:px-5 py-3 text-slate-500 text-xs max-w-[120px] truncate italic">{r.reason || '—'}</td>
                   <td className="px-4 sm:px-5 py-3">
-                    <span className={`text-xs font-semibold px-2 py-1 rounded-lg
-                      ${r.justified ? 'bg-green-500/10 text-green-400' : 'bg-orange-500/10 text-orange-400'}`}>
-                      {r.justified ? labels.justified : labels.notJustified}
+                    <span className={`text-xs font-semibold px-2 py-1 rounded-lg whitespace-nowrap
+                      ${r.justified ? 'bg-green-500/10 text-green-400' : r.pending ? 'bg-amber-500/10 text-amber-400' : 'bg-orange-500/10 text-orange-400'}`}>
+                      {r.justified ? labels.justified : r.pending ? (labels.pending ?? labels.notJustified) : labels.notJustified}
                     </span>
                   </td>
                 </tr>

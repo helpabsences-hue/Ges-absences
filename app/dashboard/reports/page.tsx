@@ -406,6 +406,7 @@ export const dynamic = 'force-dynamic'
 
 import { useEffect, useState, useCallback } from 'react'
 import { localDate } from '@/lib/utils'
+import { type JustStatus, statusForDate, T as JT } from '@/lib/justifications'
 import * as XLSX from 'xlsx'
 import { createClient }     from '@/lib/supabase/client'
 import { useGroupStore }    from '@/stores/useGroupStore'
@@ -546,6 +547,15 @@ export default function ReportsPage() {
 
     if (!rows) { setLoading(false); return }
 
+    // Parent justifications overlapping the period (approved → justified, pending → waiting)
+    const { data: justifs } = await supabase
+      .from('absence_justifications')
+      .select('student_id, date_from, date_to, status')
+      .in('status', ['approved', 'pending'])
+      .lte('date_from', dateTo).gte('date_to', dateFrom)
+    const justifByStudent: Record<string, { date_from: string; date_to: string; status: JustStatus }[]> = {}
+    ;(justifs ?? []).forEach((j: any) => { (justifByStudent[j.student_id] ??= []).push(j) })
+
     const valid    = rows.filter((r: any) => r.class_sessions?.session_date)
     const filtered = selectedGroup
       ? valid.filter((r: any) => r.class_sessions?.teacher_planning?.group_id === selectedGroup)
@@ -615,7 +625,9 @@ export default function ReportsPage() {
             groupName: r.students?.groups?.name ?? tp?.groups?.name ?? '—',
             courseName: tp?.courses?.name ?? '—', date: r.class_sessions.session_date,
             timeSlot: tp?.start_time && tp?.end_time ? `${tp.start_time.slice(0,5)}–${tp.end_time.slice(0,5)}` : '—',
-            status: r.status, reason: r.reason?.trim() || '', justified: !!r.reason?.trim(),
+            status: r.status, reason: r.reason?.trim() || '',
+            justified: statusForDate(r.class_sessions.session_date, justifByStudent[r.students?.id] ?? []) === 'approved',
+            pending:   statusForDate(r.class_sessions.session_date, justifByStudent[r.students?.id] ?? []) === 'pending',
             durationMinutes: lateMinutes,
             arrival_time: r.arrival_time ?? null,
           }
@@ -656,7 +668,7 @@ export default function ReportsPage() {
       new Date(r.date).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + r.timeSlot,
       r.status === 'absent' ? ui.absentBadge : ui.lateBadge,
       r.reason || '—',
-      r.justified ? ui.justified : ui.notJustified,
+      r.justified ? ui.justified : r.pending ? JT[lang].pending : ui.notJustified,
       fmtHours(r.durationMinutes, ui.hours),
     ])
     const wsDetails = XLSX.utils.aoa_to_sheet([detailHeaders, ...detailRows])
@@ -795,7 +807,7 @@ export default function ReportsPage() {
             colDate: ui.colDate, colType: ui.colType, colHours: ui.colHours,
             colReason: ui.colReason, colState: ui.colState,
             absentBadge: ui.absentBadge, lateBadge: ui.lateBadge,
-            justified: ui.justified, notJustified: ui.notJustified, hours: ui.hours }}
+            justified: ui.justified, notJustified: ui.notJustified, pending: JT[lang].pending, hours: ui.hours }}
         />
       )}
     </div>
