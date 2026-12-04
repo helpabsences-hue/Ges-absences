@@ -1,7 +1,9 @@
 // lib/schoolwork.ts — shared helpers + texts for HOMEWORK and TEST GRADES
 // Database: supabase/homework-grades-2026-12.sql
 
-import { createClient } from '@/lib/supabase/client'
+// The browser client is loaded only when a browser helper runs, so this file can also be
+// imported by server code (the AI assistant) without creating a browser connection.
+const browserClient = async () => (await import('@/lib/supabase/client')).createClient()
 import { localDate } from '@/lib/utils'
 
 export type Lang = 'fr' | 'en' | 'ar'
@@ -108,17 +110,17 @@ export async function uploadAttachment(schoolId: string, file: File): Promise<{ 
   if (file.size > MAX_FILE_MB * 1024 * 1024) throw new Error('size')
   const safe = file.name.normalize('NFKD').replace(/[^\w.\-]+/g, '_').slice(-80) || 'fichier'
   const path = `${schoolId}/${crypto.randomUUID()}-${safe}`
-  const { error } = await createClient().storage.from('homework').upload(path, file, { contentType: file.type || undefined })
+  const { error } = await (await browserClient()).storage.from('homework').upload(path, file, { contentType: file.type || undefined })
   if (error) throw error
   return { path, name: file.name.slice(0, 200) }
 }
 export async function removeAttachment(path: string | null) {
-  if (path) await createClient().storage.from('homework').remove([path])
+  if (path) await (await browserClient()).storage.from('homework').remove([path])
 }
 export async function openAttachment(path: string) {
   // Open the tab first (popup blockers), then point it at a short-lived signed link
   const win = window.open('', '_blank')
-  const { data, error } = await createClient().storage.from('homework').createSignedUrl(path, 600)
+  const { data, error } = await (await browserClient()).storage.from('homework').createSignedUrl(path, 600)
   if (error || !data?.signedUrl) { win?.close(); alert('Fichier introuvable.'); return }
   if (win) win.location.href = data.signedUrl; else window.location.href = data.signedUrl
 }

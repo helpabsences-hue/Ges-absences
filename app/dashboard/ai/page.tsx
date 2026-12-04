@@ -56,9 +56,12 @@ function TypingIndicator() {
 }
 
 const SUGGESTIONS = {
-  fr: ["Qui a le plus d'absences ?", "Quels étudiants sont à risque ?", "Absences par matière ?", "Résumé de la semaine"],
-  en: ["Who has the most absences?", "Which students are at risk?", "Absences by subject?", "Weekly summary"],
-  ar: ["من لديه أكثر الغيابات؟", "من هم الطلاب في خطر؟", "الغيابات حسب المادة؟", "ملخص الأسبوع"],
+  fr: ["Qui a le plus d'absences ?", "Quels étudiants sont à risque ?", "Résumé de la semaine",
+       "Justifications en attente ?", "Élèves en difficulté (notes) ?", "Devoirs de cette semaine ?"],
+  en: ["Who has the most absences?", "Which students are at risk?", "Weekly summary",
+       "Pending justifications?", "Students struggling (grades)?", "Homework this week?"],
+  ar: ["من لديه أكثر الغيابات؟", "من هم الطلاب في خطر؟", "ملخص الأسبوع",
+       "التبريرات في الانتظار؟", "التلاميذ المتعثرون (النقط)؟", "واجبات هذا الأسبوع؟"],
 }
 
 export default function AIPage() {

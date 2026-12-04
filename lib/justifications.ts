@@ -1,6 +1,8 @@
 // lib/justifications.ts — parent absence justifications (database: supabase/justifications-2026-12.sql)
 
-import { createClient } from '@/lib/supabase/client'
+// The browser client is loaded only when a browser helper runs, so this file can also be
+// imported by server code (the AI assistant) without creating a browser connection.
+const browserClient = async () => (await import('@/lib/supabase/client')).createClient()
 
 export type Lang = 'fr' | 'en' | 'ar'
 export type JustStatus = 'pending' | 'approved' | 'rejected'
@@ -50,16 +52,16 @@ export async function uploadCertificate(schoolId: string, studentId: string, fil
   if (file.size > 10 * 1024 * 1024) throw new Error('size')
   const safe = file.name.normalize('NFKD').replace(/[^\w.\-]+/g, '_').slice(-80) || 'fichier'
   const path = `${schoolId}/${studentId}/${crypto.randomUUID()}-${safe}`
-  const { error } = await createClient().storage.from('justifications').upload(path, file, { contentType: file.type || undefined })
+  const { error } = await (await browserClient()).storage.from('justifications').upload(path, file, { contentType: file.type || undefined })
   if (error) throw error
   return { path, name: file.name.slice(0, 200) }
 }
 export async function removeCertificate(path: string | null) {
-  if (path) await createClient().storage.from('justifications').remove([path])
+  if (path) await (await browserClient()).storage.from('justifications').remove([path])
 }
 export async function openCertificate(path: string) {
   const win = window.open('', '_blank')
-  const { data, error } = await createClient().storage.from('justifications').createSignedUrl(path, 600)
+  const { data, error } = await (await browserClient()).storage.from('justifications').createSignedUrl(path, 600)
   if (error || !data?.signedUrl) { win?.close(); alert('Fichier introuvable.'); return }
   if (win) win.location.href = data.signedUrl; else window.location.href = data.signedUrl
 }
