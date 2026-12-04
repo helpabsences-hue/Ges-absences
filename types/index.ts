@@ -12,6 +12,8 @@ export interface School {
   city: string
   country: string
   created_at: string
+  plan?:   string | null   // 'starter' | 'growth' | 'premium'
+  status?: string | null   // 'trial' | 'active' | 'inactive'
 }
 
 // ─── Profile (replaces user + admin + teacher tables) ─────
