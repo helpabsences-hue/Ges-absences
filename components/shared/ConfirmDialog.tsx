@@ -9,12 +9,14 @@ interface ConfirmDialogProps {
   onConfirm: () => void
   onCancel:  () => void
   loading?:  boolean
+  tone?:     'danger' | 'success'   // default: danger (red, trash icon)
 }
 
 export function ConfirmDialog({
   open, title, message, confirmLabel, cancelLabel,
-  onConfirm, onCancel, loading
+  onConfirm, onCancel, loading, tone = 'danger'
 }: ConfirmDialogProps) {
+  const ok = tone === 'success'
   if (!open) return null
 
   return (
@@ -25,10 +27,12 @@ export function ConfirmDialog({
       {/* Dialog */}
       <div className="relative w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6 space-y-4">
         {/* Icon */}
-        <div className="w-12 h-12 bg-red-500/10 border border-red-500/20 rounded-xl flex items-center justify-center mx-auto">
-          <svg className="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className={`w-12 h-12 rounded-xl flex items-center justify-center mx-auto border
+          ${ok ? 'bg-green-500/10 border-green-500/20' : 'bg-red-500/10 border-red-500/20'}`}>
+          <svg className={`w-6 h-6 ${ok ? 'text-green-400' : 'text-red-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              d={ok ? 'M5 13l4 4L19 7'
+                    : 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'}/>
           </svg>
         </div>
 
@@ -46,8 +50,8 @@ export function ConfirmDialog({
             {cancelLabel}
           </button>
           <button onClick={onConfirm} disabled={loading}
-            className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white
-              bg-red-600 hover:bg-red-500 transition disabled:opacity-50 flex items-center justify-center gap-2">
+            className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white
+              ${ok ? 'bg-green-600 hover:bg-green-500' : 'bg-red-600 hover:bg-red-500'} transition disabled:opacity-50 flex items-center justify-center gap-2`}>
             {loading ? (
               <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>

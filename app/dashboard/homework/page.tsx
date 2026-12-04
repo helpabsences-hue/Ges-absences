@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { localDate } from '@/lib/utils'
@@ -26,6 +27,7 @@ export default function HomeworkAdminPage() {
   const [to, setTo]         = useState(addDays(today, 14))
   const [items, setItems]   = useState<Homework[]>([])
   const [loading, setLoading] = useState(true)
+  const [toDelete, setToDelete] = useState<Homework | null>(null)
 
   const load = useCallback(async () => {
     if (!schoolId) return
@@ -47,7 +49,7 @@ export default function HomeworkAdminPage() {
   useEffect(() => { load() }, [load])
 
   const remove = async (h: Homework) => {
-    if (!confirm(t.confirmDelete)) return
+    setToDelete(null)
     const { error } = await createClient().from('homework').delete().eq('id', h.id)
     if (!error) { await removeAttachment(h.attachment_path); setItems(p => p.filter(x => x.id !== h.id)) }
   }
@@ -77,6 +79,10 @@ export default function HomeworkAdminPage() {
           <input type="date" value={to} onChange={e => setTo(e.target.value)} className={sel} />
         </div>
       </div>
+
+      <ConfirmDialog open={!!toDelete} title={t.confirmDelete} message={toDelete?.title ?? ''}
+        confirmLabel={t.delete} cancelLabel={t.cancel}
+        onConfirm={() => toDelete && remove(toDelete)} onCancel={() => setToDelete(null)} />
 
       <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         {loading ? <div className="p-6"><div className="animate-pulse bg-slate-800 rounded-xl h-24" /></div>
@@ -112,7 +118,7 @@ export default function HomeworkAdminPage() {
                       </td>
                       <td className="px-4 py-3 text-slate-400 whitespace-nowrap">{h.profiles?.name ?? '—'}</td>
                       <td className="px-4 py-3 text-end">
-                        <button onClick={() => remove(h)} className="text-xs text-red-400/80 hover:text-red-400">{t.delete}</button>
+                        <button onClick={() => setToDelete(h)} className="text-xs text-red-400/80 hover:text-red-400">{t.delete}</button>
                       </td>
                     </tr>
                   )
