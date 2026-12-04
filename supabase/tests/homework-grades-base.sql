@@ -13,6 +13,7 @@ create table public.teacher_planning(id uuid primary key default gen_random_uuid
 create function public.get_my_school_id() returns uuid language sql stable security definer as $$ select school_id from profiles where id = auth.uid() $$;
 create function public.get_my_role() returns text language sql stable security definer as $$ select role from profiles where id = auth.uid() $$;
 create function public.is_my_child(s uuid) returns boolean language sql stable security definer as $$ select exists(select 1 from students where id = s and parent_email = auth.email()) $$;
+create function public.student_school_id(s uuid) returns uuid language sql stable security definer as $$ select school_id from students where id = s $$;
 create function public.is_parent_of_group(g uuid) returns boolean language sql stable security definer as $$ select exists(select 1 from students where group_id = g and parent_email = auth.email()) $$;
 -- storage stand-in
 create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);

@@ -10,12 +10,16 @@ import ParentPayments from '@/components/payments/ParentPayments'
 import ParentHomework from '@/components/schoolwork/ParentHomework'
 import ParentGrades from '@/components/schoolwork/ParentGrades'
 import { canUseGrades } from '@/lib/schoolwork'
+import { JustifyModal, JustificationList } from '@/components/justifications/ParentJustify'
+import { type Justification, JUSTIF_COLUMNS, T as JT, statusForDate, statusBadge } from '@/lib/justifications'
+import { localDate } from '@/lib/utils'
 
 interface Child {
     id: string
     name: string
     massar_code: string
     group_id: string | null
+    school_id: string
     group_name: string
     school_name: string
     grades_on: boolean
@@ -53,6 +57,19 @@ export default function ParentDashboard() {
     const { language }  = useSettingsStore()
     const supabaseRef   = useRef(createClient())
     const parentNameRef = useRef<string>('')
+    const parentIdRef   = useRef<string>('')
+    const [justifs,     setJustifs]     = useState<Justification[]>([])
+    const [justifyDate, setJustifyDate] = useState<string | null>(null)
+    const [justifyMsg,  setJustifyMsg]  = useState('')
+    const jlang = (language || 'fr') as 'fr' | 'en' | 'ar'
+    const jt = JT[jlang]
+
+    const loadJustifs = useCallback(async (student_id: string) => {
+        const { data } = await supabaseRef.current.from('absence_justifications')
+            .select(JUSTIF_COLUMNS).eq('student_id', student_id)
+            .order('date_from', { ascending: false }).limit(50)
+        setJustifs((data ?? []) as Justification[])
+    }, [])
 
     const loadAttendance = useCallback(async (student_id: string) => {
         const supabase = supabaseRef.current
@@ -126,11 +143,12 @@ export default function ParentDashboard() {
             }
 
             parentNameRef.current = profile.name
+            parentIdRef.current   = user.id
 
             // Fetch ALL children with this parent email
             const { data: studentsData } = await supabase
                 .from('students')
-                .select('id, name, massar_code, group_id, groups(name), schools(name, plan, status)')
+                .select('id, name, massar_code, group_id, school_id, groups(name), schools(name, plan, status)')
                 .eq('parent_email', user.email)
 
             if (!studentsData || studentsData.length === 0) {
@@ -144,6 +162,7 @@ export default function ParentDashboard() {
                 name:        s.name,
                 massar_code: s.massar_code,
                 group_id:    s.group_id ?? null,
+                school_id:   s.school_id,
                 group_name:  s.groups?.name ?? '—',
                 school_name: s.schools?.name ?? '—',
                 grades_on:   canUseGrades(s.schools),
@@ -166,6 +185,8 @@ export default function ParentDashboard() {
         }
         load()
     }, [loadAttendance, router])
+
+    useEffect(() => { if (selectedChild) loadJustifs(selectedChild.id) }, [selectedChild, loadJustifs])
 
     // Realtime refresh for selected child
     useEffect(() => {
@@ -353,6 +374,11 @@ export default function ParentDashboard() {
                         <p className="text-xs text-slate-500 mt-0.5">
                             {absences.length} enregistrement{absences.length !== 1 ? 's' : ''}
                         </p>
+                        <button onClick={() => { setJustifyMsg(''); setJustifyDate(localDate()) }}
+                            className="mt-3 w-full text-sm font-semibold text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 rounded-xl py-2 transition">
+                            + {jt.report}
+                        </button>
+                        {justifyMsg && <p className="mt-2 text-xs text-green-400">{justifyMsg}</p>}
                     </div>
 
                     {absences.length === 0 ? (
@@ -372,18 +398,41 @@ export default function ParentDashboard() {
                                             })} · {a.start}–{a.end}
                                         </p>
                                     </div>
-                                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${
-                                        a.status === 'absent'
-                                            ? 'bg-red-500/15 text-red-400'
-                                            : 'bg-amber-500/15 text-amber-400'
-                                    }`}>
-                                        {a.status === 'absent' ? 'Absent' : 'Retard'}
-                                    </span>
+                                    <div className="flex flex-col items-end gap-1 shrink-0">
+                                        <span className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${
+                                            a.status === 'absent'
+                                                ? 'bg-red-500/15 text-red-400'
+                                                : 'bg-amber-500/15 text-amber-400'
+                                        }`}>
+                                            {a.status === 'absent' ? 'Absent' : 'Retard'}
+                                        </span>
+                                        {(() => {
+                                            const js = statusForDate(a.date, justifs)
+                                            return js && js !== 'rejected'
+                                                ? <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${statusBadge(js)}`}>{jt[js]}</span>
+                                                : <button onClick={() => { setJustifyMsg(''); setJustifyDate(a.date) }}
+                                                    className="text-[11px] font-semibold text-blue-400 hover:text-blue-300 underline">
+                                                    {js === 'rejected' ? `${jt.rejected} · ` : ''}{jt.justify}
+                                                  </button>
+                                        })()}
+                                    </div>
                                 </div>
                             ))}
                         </div>
                     )}
                 </div>
+
+                {selectedChild && (
+                    <JustificationList items={justifs} parentId={parentIdRef.current} lang={jlang}
+                        onChanged={() => loadJustifs(selectedChild.id)} />
+                )}
+
+                {selectedChild && justifyDate && (
+                    <JustifyModal studentId={selectedChild.id} schoolId={selectedChild.school_id}
+                        parentId={parentIdRef.current} date={justifyDate} lang={jlang}
+                        onClose={() => setJustifyDate(null)}
+                        onSent={() => { setJustifyDate(null); setJustifyMsg(jt.sentOk); loadJustifs(selectedChild.id) }} />
+                )}
 
                 {/* Homework (all plans) */}
                 {selectedChild && (
