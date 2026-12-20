@@ -10,6 +10,8 @@ import { useAuthStore }       from '@/stores/useAuthStore'
 import { useSettingsStore }   from '@/stores/useSettingsStore'
 import { createClient }       from '@/lib/supabase/client'
 import ScheduleCard            from '@/components/teacher/ScheduleCard'
+import WeeklyGrid              from '@/components/timetable/WeeklyGrid'
+import { TimetableFileList }   from '@/components/timetable/FilesPanel'
 import AttendanceModal         from '@/components/teacher/AttendanceModal'
 import TeacherHomework         from '@/components/schoolwork/TeacherHomework'
 import TeacherGrades           from '@/components/schoolwork/TeacherGrades'
@@ -334,40 +336,11 @@ export default function TeacherPage() {
         )
 
       ) : tab === 'week' ? (
-        <div className="space-y-3 sm:space-y-4">
-          {DAYS.map(day => {
-            const slots   = byDay[day]
-            const isToday = day === todayName
-            return (
-              <div key={day} className={`bg-slate-900 border rounded-2xl overflow-hidden
-                ${isToday ? 'border-blue-500/30' : 'border-slate-800'}`}>
-                <div className={`px-4 sm:px-5 py-3 border-b flex items-center gap-2
-                  ${isRtl ? 'flex-row-reverse' : ''}
-                  ${isToday ? 'border-blue-500/20 bg-blue-500/5' : 'border-slate-800'}`}>
-                  <h3 className={`text-sm font-semibold ${isToday ? 'text-blue-400' : 'text-slate-300'}`}>
-                    {DAY_LABELS[day][lang]}
-                  </h3>
-                  {isToday && (
-                    <span className="text-xs bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full font-medium">
-                      {ui.today}
-                    </span>
-                  )}
-                  <span className={`text-xs text-slate-600 ${isRtl ? 'mr-auto' : 'ml-auto'}`}>
-                    {slots.length}{slots.length !== 1 ? ui.classes : ui.classSingle}
-                  </span>
-                </div>
-                {slots.length === 0 ? (
-                  <div className="px-5 py-4 text-sm text-slate-600">{ui.noClassesDay}</div>
-                ) : (
-                  <div className="p-3 space-y-2">
-                    {slots.map(slot => (
-                      <ScheduleCard key={slot.id} slot={slot} isToday={isToday} onStart={startSession} loading={sessionLoading} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )
-          })}
+        /* ── Week: calendar with rooms + timetable documents of the teacher's classes ── */
+        <div className="space-y-3">
+          <TimetableFileList groupIds={Array.from(new Set(allSlots.map(s => s.group_id)))} lang={lang} />
+          <WeeklyGrid slots={allSlots} lang={lang} emptyLabel={ui.noClassesDay}
+            text={s => ({ title: s.courses?.name ?? '—', line1: s.groups?.name ?? '—', line2: s.rooms?.name ? '🚪 ' + s.rooms.name : undefined })} />
         </div>
 
       ) : (

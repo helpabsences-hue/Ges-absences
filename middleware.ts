@@ -50,9 +50,17 @@ export async function middleware(request: NextRequest) {
   // ── Get profile once ──────────────────────────────────
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, school_id')
+    .select('role, school_id, archived_at')
     .eq('id', user.id)
     .maybeSingle()
+
+  // ── Archived by the school → account disabled (history kept) ──
+  if (profile?.archived_at) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/auth/disabled'
+    url.search = ''
+    return NextResponse.redirect(url)
+  }
  
   const role = profile?.role
  

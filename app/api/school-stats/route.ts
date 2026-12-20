@@ -26,8 +26,8 @@ export async function GET() {
       { count: teacherCount },
       { data: director },
     ] = await Promise.all([
-      admin.from('students').select('*', { count: 'exact', head: true }).eq('school_id', s.id),
-      admin.from('profiles').select('*', { count: 'exact', head: true }).eq('school_id', s.id).eq('role', 'teacher'),
+      admin.from('students').select('*', { count: 'exact', head: true }).eq('school_id', s.id).is('archived_at', null),
+      admin.from('profiles').select('*', { count: 'exact', head: true }).eq('school_id', s.id).eq('role', 'teacher').is('archived_at', null),
       admin.from('profiles').select('name, email').eq('school_id', s.id).eq('role', 'super_admin').limit(1).maybeSingle(),
     ])
 

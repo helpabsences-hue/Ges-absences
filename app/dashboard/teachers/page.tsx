@@ -310,6 +310,7 @@
 
 'use client'
 import { toast } from 'sonner'
+import { archiveUser, type StaffDetails } from '@/lib/staff'
 
 export const dynamic = 'force-dynamic'
 // app/dashboard/teachers/page.tsx
@@ -331,6 +332,7 @@ const UI: Record<Lang, {
   courses: string; courseOne: string
   joined: string; sure: string; yesDelete: string
   deleting: string; cancel: string
+  showArchived: string; showActive: string; archivedTitle: string; restore: string; archived: string; archivedHint: string; phone: string; cin: string
 }> = {
   fr: {
     title:           'Enseignants',
@@ -347,9 +349,11 @@ const UI: Record<Lang, {
     courses:         ' matières',   courseOne: ' matière',
     joined:          'Rejoint le',
     sure:            'Sûr ?',
-    yesDelete:       'Oui, supprimer',
-    deleting:        'Suppression…',
+    yesDelete:       'Oui, archiver',
+    deleting:        'Archivage…',
     cancel:          'Annuler',
+    showArchived: 'Voir les archivés', showActive: 'Enseignants actuels', archivedTitle: 'Enseignants archivés', restore: 'Restaurer',
+    archived: 'Enseignant archivé', archivedHint: 'Son compte est désactivé. Son historique (appels, notes, devoirs) est conservé.', phone: 'Tél.', cin: 'CIN',
   },
   en: {
     title:           'Teachers',
@@ -366,9 +370,11 @@ const UI: Record<Lang, {
     courses:         ' courses',   courseOne: ' course',
     joined:          'Joined',
     sure:            'Sure?',
-    yesDelete:       'Yes, delete',
-    deleting:        'Deleting…',
+    yesDelete:       'Yes, archive',
+    deleting:        'Archiving…',
     cancel:          'Cancel',
+    showArchived: 'Show archived', showActive: 'Current teachers', archivedTitle: 'Archived teachers', restore: 'Restore',
+    archived: 'Teacher archived', archivedHint: 'Their account is disabled. Their history (attendance, grades, homework) is kept.', phone: 'Phone', cin: 'CIN',
   },
   ar: {
     title:           'الأساتذة',
@@ -385,9 +391,11 @@ const UI: Record<Lang, {
     courses:         ' مواد',    courseOne: ' مادة',
     joined:          'انضم في',
     sure:            'متأكد؟',
-    yesDelete:       'نعم، حذف',
-    deleting:        'جارٍ الحذف…',
+    yesDelete:       'نعم، أرشفة',
+    deleting:        'جارٍ الأرشفة…',
     cancel:          'إلغاء',
+    showArchived: 'عرض المؤرشفين', showActive: 'الأساتذة الحاليون', archivedTitle: 'الأساتذة المؤرشفون', restore: 'استرجاع',
+    archived: 'تمت أرشفة الأستاذ', archivedHint: 'تم تعطيل حسابه. سجله (الحضور، النقط، الواجبات) محفوظ.', phone: 'الهاتف', cin: 'البطاقة الوطنية',
   },
 }
 
@@ -396,6 +404,7 @@ interface TeacherRow extends Profile {
   course_count: number
   group_names:  string[]
   course_names: string[]
+  details?:     StaffDetails | null
 }
 
 export default function TeachersPage() {
@@ -410,6 +419,7 @@ export default function TeachersPage() {
   const [search,     setSearch]     = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [confirmId,  setConfirmId]  = useState<string | null>(null)
+  const [showArchived, setShowArchived] = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -422,45 +432,44 @@ export default function TeachersPage() {
       .from('profiles').select('school_id').eq('id', user.id).single()
     if (!profile?.school_id) { setLoading(false); return }
 
-    const { data, error } = await supabase
+    let q = supabase
       .from('profiles')
-      .select(`*, teacher_planning ( group_id, course_id, groups(name), courses(name) )`)
+      .select(`*, teacher_planning ( group_id, course_id, archived_at, groups(name), courses(name) )`)
       .eq('role', 'teacher')
       .eq('school_id', profile.school_id)
-      .order('name')
+    q = showArchived ? q.not('archived_at', 'is', null) : q.is('archived_at', null)
+    const { data, error } = await q.order('name')
 
     if (error || !data) { setLoading(false); return }
 
     setTeachers(data.map((t: any) => {
-      const slots       = t.teacher_planning ?? []
+      const slots       = (t.teacher_planning ?? []).filter((s: any) => !s.archived_at)
       const groupNames  = [...new Set(slots.map((s: any) => s.groups?.name).filter(Boolean))]  as string[]
       const courseNames = [...new Set(slots.map((s: any) => s.courses?.name).filter(Boolean))] as string[]
       return { ...t, group_count: groupNames.length, course_count: courseNames.length, group_names: groupNames, course_names: courseNames }
     }))
+    // Phone + CIN (private table: readable by the school's admins only)
+    const ids = data.map((t: any) => t.id)
+    if (ids.length) {
+      const { data: det } = await supabase.from('staff_details').select('profile_id, phone, cin').in('profile_id', ids)
+      const byId = new Map((det ?? []).map((d: any) => [d.profile_id, d]))
+      setTeachers(prev => prev.map(t => ({ ...t, details: byId.get(t.id) ?? null })))
+    }
     setLoading(false)
   }
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { load() }, [showArchived])
 
+  // Archive (or restore): login blocked, history kept
   const handleDelete = async (id: string) => {
     setDeletingId(id)
-    try {
-      const res = await fetch('/api/delete-user', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: id }),
-      })
-      const data = await res.json()
-      if (res.ok) {
-        setTeachers((prev) => prev.filter((t) => t.id !== id))
-        toast.success(lang === 'ar' ? 'تم حذف الأستاذ' : lang === 'fr' ? 'Enseignant supprimé' : 'Teacher deleted')
-      } else {
-        console.error('Delete failed:', data.error)
-        toast.error(data.error ?? 'Échec de la suppression')
-      }
-    } catch (err) {
-      console.error('Delete error:', err)
-      toast.error('Erreur de connexion')
+    const res = await archiveUser(id, showArchived)
+    if (res.ok) {
+      setTeachers((prev) => prev.filter((t) => t.id !== id))
+      if (showArchived) toast.success(ui.restore + ' ✓')
+      else toast.success(ui.archived, { description: ui.archivedHint })
+    } else {
+      toast.error(res.error ?? 'Erreur')
     }
     setDeletingId(null)
     setConfirmId(null)
@@ -477,11 +486,17 @@ export default function TeachersPage() {
       {/* Header */}
       <div className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0 sm:justify-between ${isRtl ? 'sm:flex-row-reverse' : ''}`}>
         <div>
-          <h2 className="text-lg sm:text-xl font-semibold text-white">{ui.title}</h2>
+          <h2 className="text-lg sm:text-xl font-semibold text-white">{showArchived ? ui.archivedTitle : ui.title}</h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
             {teachers.length}{teachers.length !== 1 ? ui.subtitle : ui.subtitleOne}
           </p>
         </div>
+        <div className={`flex items-center gap-2 ${isRtl ? 'flex-row-reverse' : ''}`}>
+        <button onClick={() => { setConfirmId(null); setShowArchived(v => !v) }}
+          className={`text-sm font-medium px-3 sm:px-4 py-2.5 rounded-xl border transition-all
+            ${showArchived ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'}`}>
+          {showArchived ? `← ${ui.showActive}` : `🗄 ${ui.showArchived}`}
+        </button>
         <Link href="/dashboard/invitations"
           className={`flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium
             px-4 py-2.5 rounded-xl transition-all w-fit ${isRtl ? 'flex-row-reverse' : ''}`}>
@@ -491,6 +506,7 @@ export default function TeachersPage() {
           </svg>
           {ui.inviteBtn}
         </Link>
+        </div>
       </div>
 
       {/* Search */}
@@ -555,7 +571,13 @@ export default function TeachersPage() {
                       {ui.teacher}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">{teacher.email}</p>
+                  <p className="text-xs text-slate-500 mt-0.5"><bdi>{teacher.email}</bdi></p>
+                  {(teacher.details?.phone || teacher.details?.cin) && (
+                    <p className="text-xs text-slate-400 mt-0.5 flex flex-wrap gap-x-3">
+                      {teacher.details?.phone && <span>{ui.phone} <bdi dir="ltr" className="text-slate-300">{teacher.details.phone}</bdi></span>}
+                      {teacher.details?.cin && <span>{ui.cin} <bdi className="text-slate-300 font-mono">{teacher.details.cin}</bdi></span>}
+                    </p>
+                  )}
 
                   {/* Stats row */}
                   <div className={`flex items-center gap-3 sm:gap-4 mt-2 sm:mt-3 text-xs text-slate-400 flex-wrap
@@ -592,9 +614,10 @@ export default function TeachersPage() {
                       <button
                         onClick={() => handleDelete(teacher.id)}
                         disabled={deletingId === teacher.id}
-                        className="text-xs bg-red-500/10 hover:bg-red-500/20 text-red-400 font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg transition disabled:opacity-50"
+                        className={`text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg transition disabled:opacity-50
+                          ${showArchived ? 'bg-green-500/10 hover:bg-green-500/20 text-green-400' : 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-400'}`}
                       >
-                        {deletingId === teacher.id ? ui.deleting : ui.yesDelete}
+                        {deletingId === teacher.id ? '…' : showArchived ? ui.restore : ui.yesDelete}
                       </button>
                       <button
                         onClick={() => setConfirmId(null)}
@@ -606,13 +629,12 @@ export default function TeachersPage() {
                   ) : (
                     <button
                       onClick={() => setConfirmId(teacher.id)}
-                      className="opacity-0 group-hover:opacity-100 transition p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-red-400 hover:bg-red-500/10"
-                      title={ui.yesDelete}
+                      className={`transition text-xs font-medium px-2.5 py-1.5 rounded-lg
+                        ${showArchived ? 'text-green-400 bg-green-500/10 hover:bg-green-500/20'
+                          : 'sm:opacity-0 group-hover:opacity-100 text-slate-500 hover:text-amber-400 hover:bg-amber-500/10'}`}
+                      title={showArchived ? ui.restore : ui.yesDelete}
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
+                      {showArchived ? `↩ ${ui.restore}` : '🗄'}
                     </button>
                   )}
                 </div>

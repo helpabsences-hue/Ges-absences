@@ -234,6 +234,7 @@
 
 'use client'
 import { toast } from 'sonner'
+import { archiveUser, type StaffDetails } from '@/lib/staff'
 export const dynamic = 'force-dynamic'
 
 import { useEffect, useState } from 'react'
@@ -249,6 +250,7 @@ const UI: Record<Lang, {
   inviteBtn: string; searchPlaceholder: string
   noMatch: string; noAdmins: string; inviteFirst: string; inviteLink: string
   joined: string; sure: string; yesDelete: string; deleting: string; cancel: string
+  showArchived: string; showActive: string; archivedTitle: string; restore: string; archived: string; archivedHint: string; phone: string; cin: string
   role: string
 }> = {
   fr: {
@@ -260,7 +262,9 @@ const UI: Record<Lang, {
     noAdmins: 'Aucun administrateur pour le moment',
     inviteFirst: 'Invitez votre premier administrateur depuis la page ',
     inviteLink: 'Invitations', joined: 'Rejoint le',
-    sure: 'Sûr ?', yesDelete: 'Oui, supprimer', deleting: 'Suppression…', cancel: 'Annuler',
+    sure: 'Sûr ?', yesDelete: 'Oui, archiver', deleting: 'Archivage…', cancel: 'Annuler',
+    showArchived: 'Voir les archivés', showActive: 'Administrateurs actuels', archivedTitle: 'Administrateurs archivés', restore: 'Restaurer',
+    archived: 'Administrateur archivé', archivedHint: 'Son compte est désactivé. Son historique est conservé.', phone: 'Tél.', cin: 'CIN',
     role: 'Administrateur',
   },
   en: {
@@ -272,7 +276,9 @@ const UI: Record<Lang, {
     noAdmins: 'No administrators yet',
     inviteFirst: 'Invite your first administrator from the ',
     inviteLink: 'Invitations', joined: 'Joined',
-    sure: 'Sure?', yesDelete: 'Yes, delete', deleting: 'Deleting…', cancel: 'Cancel',
+    sure: 'Sure?', yesDelete: 'Yes, archive', deleting: 'Archiving…', cancel: 'Cancel',
+    showArchived: 'Show archived', showActive: 'Current administrators', archivedTitle: 'Archived administrators', restore: 'Restore',
+    archived: 'Administrator archived', archivedHint: 'Their account is disabled. Their history is kept.', phone: 'Phone', cin: 'CIN',
     role: 'Administrator',
   },
   ar: {
@@ -284,7 +290,9 @@ const UI: Record<Lang, {
     noAdmins: 'لا يوجد مديرون بعد',
     inviteFirst: 'ادع أول مدير من صفحة ',
     inviteLink: 'الدعوات', joined: 'انضم في',
-    sure: 'متأكد؟', yesDelete: 'نعم، احذف', deleting: 'جارٍ الحذف…', cancel: 'إلغاء',
+    sure: 'متأكد؟', yesDelete: 'نعم، أرشفة', deleting: 'جارٍ الأرشفة…', cancel: 'إلغاء',
+    showArchived: 'عرض المؤرشفين', showActive: 'المديرون الحاليون', archivedTitle: 'المديرون المؤرشفون', restore: 'استرجاع',
+    archived: 'تمت أرشفة المدير', archivedHint: 'تم تعطيل حسابه. سجله محفوظ.', phone: 'الهاتف', cin: 'البطاقة الوطنية',
     role: 'مدير',
   },
 }
@@ -301,38 +309,40 @@ export default function AdminsPage() {
   const [search,      setSearch]      = useState('')
   const [confirmId,   setConfirmId]   = useState<string | null>(null)
   const [deletingId,  setDeletingId]  = useState<string | null>(null)
+  const [showArchived, setShowArchived] = useState(false)
+  const [details,     setDetails]     = useState<Record<string, StaffDetails>>({})
 
   const load = async () => {
     setLoading(true)
     const supabase = createClient()
-    const { data } = await supabase
+    let q = supabase
       .from('profiles')
       .select('*')
       .eq('role', 'admin')
-      .order('name')
+    q = showArchived ? q.not('archived_at', 'is', null) : q.is('archived_at', null)
+    const { data } = await q.order('name')
     setAdmins((data as Profile[]) ?? [])
+    // Phone + CIN (private table: readable by the school's admins only)
+    const ids = (data ?? []).map((a: any) => a.id)
+    if (ids.length) {
+      const { data: det } = await supabase.from('staff_details').select('profile_id, phone, cin').in('profile_id', ids)
+      setDetails(Object.fromEntries((det ?? []).map((d: any) => [d.profile_id, d])))
+    }
     setLoading(false)
   }
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { load() }, [showArchived])
 
+  // Archive (or restore): login blocked, history kept
   const handleDelete = async (id: string) => {
     setDeletingId(id)
-    try {
-      const res = await fetch('/api/delete-user', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: id }),
-      })
-      const data = await res.json()
-      if (res.ok) {
-        setAdmins(prev => prev.filter(a => a.id !== id))
-        toast.success(lang === 'ar' ? 'تم حذف المدير' : lang === 'fr' ? 'Administrateur supprimé' : 'Administrator deleted')
-      } else {
-        toast.error(data.error ?? 'Échec de la suppression')
-      }
-    } catch {
-      toast.error('Erreur de connexion')
+    const res = await archiveUser(id, showArchived)
+    if (res.ok) {
+      setAdmins(prev => prev.filter(a => a.id !== id))
+      if (showArchived) toast.success(ui.restore + ' ✓')
+      else toast.success(ui.archived, { description: ui.archivedHint })
+    } else {
+      toast.error(res.error ?? 'Erreur')
     }
     setDeletingId(null)
     setConfirmId(null)
@@ -349,11 +359,17 @@ export default function AdminsPage() {
       {/* Header */}
       <div className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between ${isRtl ? 'sm:flex-row-reverse' : ''}`}>
         <div>
-          <h2 className="text-lg sm:text-xl font-semibold text-white">{ui.title}</h2>
+          <h2 className="text-lg sm:text-xl font-semibold text-white">{showArchived ? ui.archivedTitle : ui.title}</h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
             {admins.length}{admins.length === 1 ? ui.subtitleOne : ui.subtitle}
           </p>
         </div>
+        <div className={`flex items-center gap-2 ${isRtl ? 'flex-row-reverse' : ''}`}>
+        <button onClick={() => { setConfirmId(null); setShowArchived(v => !v) }}
+          className={`text-sm font-medium px-3 sm:px-4 py-2.5 rounded-xl border transition-all
+            ${showArchived ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'}`}>
+          {showArchived ? `← ${ui.showActive}` : `🗄 ${ui.showArchived}`}
+        </button>
         <Link href="/dashboard/invitations"
           className={`inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition shrink-0 ${isRtl ? 'flex-row-reverse' : ''}`}>
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -361,6 +377,7 @@ export default function AdminsPage() {
           </svg>
           {ui.inviteBtn}
         </Link>
+        </div>
       </div>
 
       {/* Search */}
@@ -420,7 +437,13 @@ export default function AdminsPage() {
                         {ui.role}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5 truncate">{admin.email}</p>
+                    <p className="text-xs text-slate-500 mt-0.5 truncate"><bdi>{admin.email}</bdi></p>
+                    {(details[admin.id]?.phone || details[admin.id]?.cin) && (
+                      <p className="text-xs text-slate-400 mt-0.5 flex flex-wrap gap-x-3">
+                        {details[admin.id]?.phone && <span>{ui.phone} <bdi dir="ltr" className="text-slate-300">{details[admin.id].phone}</bdi></span>}
+                        {details[admin.id]?.cin && <span>{ui.cin} <bdi className="text-slate-300 font-mono">{details[admin.id].cin}</bdi></span>}
+                      </p>
+                    )}
                     {admin.created_at && (
                       <p className="text-xs text-slate-600 mt-0.5">
                         {ui.joined} {new Date(admin.created_at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -435,8 +458,9 @@ export default function AdminsPage() {
                     <>
                       <span className="text-xs text-slate-400 mr-1">{ui.sure}</span>
                       <button onClick={() => handleDelete(admin.id)} disabled={!!deletingId}
-                        className="text-xs bg-red-500/10 hover:bg-red-500/20 text-red-400 font-semibold px-3 py-1.5 rounded-lg transition disabled:opacity-50">
-                        {deletingId === admin.id ? ui.deleting : ui.yesDelete}
+                        className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition disabled:opacity-50
+                          ${showArchived ? 'bg-green-500/10 hover:bg-green-500/20 text-green-400' : 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-400'}`}>
+                        {deletingId === admin.id ? '…' : showArchived ? ui.restore : ui.yesDelete}
                       </button>
                       <button onClick={() => setConfirmId(null)}
                         className="text-xs text-slate-500 hover:text-white px-2 py-1.5 rounded-lg hover:bg-slate-800 transition">
@@ -445,11 +469,10 @@ export default function AdminsPage() {
                     </>
                   ) : (
                     <button onClick={() => setConfirmId(admin.id)}
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition opacity-0 group-hover:opacity-100">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                      </svg>
+                      title={showArchived ? ui.restore : ui.yesDelete}
+                      className={`text-xs font-medium px-2.5 py-1.5 rounded-lg transition
+                        ${showArchived ? 'text-green-400 bg-green-500/10 hover:bg-green-500/20' : 'text-slate-500 hover:text-amber-400 hover:bg-amber-500/10 sm:opacity-0 group-hover:opacity-100'}`}>
+                      {showArchived ? `↩ ${ui.restore}` : '🗄'}
                     </button>
                   )}
                 </div>

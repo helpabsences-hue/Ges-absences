@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
 async function buildPaymentSummary(supabase: any, school_id: string): Promise<string> {
   const schoolYear = currentSchoolYear()
   const [{ data: students }, { data: payments }] = await Promise.all([
-    supabase.from('students').select('id, name, parent_name, parent_phone, groups(name)').eq('school_id', school_id),
+    supabase.from('students').select('id, name, parent_name, parent_phone, groups(name)').eq('school_id', school_id).is('archived_at', null),
     supabase.from('payments').select(PAYMENT_COLUMNS).eq('school_id', school_id).eq('school_year', schoolYear),
   ])
   const ps: Payment[] = (payments ?? []).map((p: any) => ({ ...p, amount: Number(p.amount) }))

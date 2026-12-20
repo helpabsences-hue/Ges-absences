@@ -48,7 +48,7 @@ export default function GradesAdminPage() {
     setLoading(true)
     const supabase = createClient()
     const [{ data: s }, { data: e }] = await Promise.all([
-      supabase.from('students').select('id, name').eq('group_id', group).order('name'),
+      supabase.from('students').select('id, name').eq('group_id', group).is('archived_at', null).order('name'),
       supabase.from('evaluations')
         .select(`${EVALUATION_COLUMNS}, courses(name), grades(student_id, score, absent)`)
         .eq('group_id', group).eq('school_year', year).eq('semester', semester)

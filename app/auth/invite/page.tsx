@@ -7,6 +7,7 @@ import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { LogoIcon } from '@/components/shared/LogoIcon'
+import { CIN_RE, PHONE_RE, normCin } from '@/lib/staff'
 
 function InviteForm() {
   const router = useRouter()
@@ -15,6 +16,8 @@ function InviteForm() {
 
   const [name,     setName]     = useState('')
   const [password, setPassword] = useState('')
+  const [phone,    setPhone]    = useState('')
+  const [cin,      setCin]      = useState('')
   const [error,    setError]    = useState('')
   const [loading,  setLoading]  = useState(false)
   const [done,     setDone]     = useState(false)
@@ -25,6 +28,8 @@ function InviteForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!PHONE_RE.test(phone.trim())) { setError('Numéro de téléphone invalide (ex. : 0612345678).'); return }
+    if (!CIN_RE.test(normCin(cin)))   { setError('CIN invalide : 1 ou 2 lettres puis des chiffres (ex. : AB123456).'); return }
     if (password.length < 8) { setError('Le mot de passe doit contenir au moins 8 caractères.'); return }
     setLoading(true)
     setError('')
@@ -32,7 +37,7 @@ function InviteForm() {
     const res = await fetch('/api/accept-staff-invite', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ token, name, password }),
+      body:    JSON.stringify({ token, name, password, phone: phone.trim(), cin: normCin(cin) }),
     })
 
     const data = await res.json()
@@ -79,6 +84,24 @@ function InviteForm() {
           placeholder="Prénom et nom"
           className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"/>
       </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-1.5">Téléphone</label>
+          <input type="tel" required value={phone} inputMode="tel" autoComplete="tel" dir="ltr"
+            onChange={e => setPhone(e.target.value)}
+            placeholder="06 12 34 56 78"
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"/>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-1.5">CIN</label>
+          <input type="text" required value={cin} dir="ltr" autoCapitalize="characters"
+            onChange={e => setCin(e.target.value.toUpperCase())}
+            placeholder="AB123456"
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 transition"/>
+        </div>
+      </div>
+      <p className="text-xs text-slate-500 -mt-2">Visibles uniquement par la direction de votre établissement.</p>
 
       <div>
         <label className="block text-sm font-medium text-slate-300 mb-1.5">Choisir un mot de passe</label>

@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { PRICE_PER_STUDENT } from '@/lib/pricing'
 
 export default function BlockedPage() {
   const router = useRouter()
@@ -36,14 +37,12 @@ export default function BlockedPage() {
 
           <div className="bg-slate-800 rounded-xl p-4 space-y-2 text-left">
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Tarifs</p>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-white">1 mois</span>
-              <span className="text-sm font-bold text-blue-400">500 MAD</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-white">1 an</span>
-              <span className="text-sm font-bold text-blue-400">4 500 MAD</span>
-            </div>
+            {(['starter', 'growth', 'premium'] as const).map(plan => (
+              <div key={plan} className="flex justify-between items-center">
+                <span className="text-sm text-white capitalize">{plan}</span>
+                <span className="text-sm font-bold text-blue-400">{PRICE_PER_STUDENT[plan]} MAD <span className="font-normal text-slate-400">/ élève / an</span></span>
+              </div>
+            ))}
           </div>
 
           <div className="space-y-2">

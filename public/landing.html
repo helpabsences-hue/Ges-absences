@@ -417,28 +417,24 @@
     <div class="section-inner">
       <div class="section-header" style="text-align:center">
         <div class="eyebrow">Tarifs</div>
-        <h2 class="display display-lg">Un prix par établissement</h2>
-        <p class="section-desc" style="margin:12px auto 0">Sans frais cachés. Paiement par virement bancaire.</p>
+        <h2 class="display display-lg">Un prix par élève, par an</h2>
+        <p class="section-desc" style="margin:12px auto 0">Vous payez pour vos élèves, sans limite d’enseignants. Sans frais cachés, paiement par virement bancaire.</p>
       </div>
-      <!-- Toggle mensuel/annuel -->
-      <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:40px;margin-bottom:40px">
-        <span id="label-mensuel" style="font-size:14px;font-weight:600;color:#fff">Mensuel</span>
-        <div onclick="togglePricing()" style="width:52px;height:28px;background:var(--blue);border-radius:999px;cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0">
-          <div id="toggle-dot" style="width:22px;height:22px;background:white;border-radius:50%;position:absolute;top:3px;left:3px;transition:transform 0.2s;box-shadow:0 1px 4px rgba(0,0,0,0.3)"></div>
-        </div>
-        <span id="label-annuel" style="font-size:14px;font-weight:500;color:var(--slate)">Annuel <span style="background:rgba(0,229,160,0.15);color:var(--green);font-size:11px;padding:2px 8px;border-radius:999px;margin-left:4px">-15%</span></span>
+      <!-- Calculator: number of students -> price per year -->
+      <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:40px;margin-bottom:40px">
+        <label for="nb-eleves" style="font-size:14px;font-weight:600;color:#fff">Nombre d’élèves</label>
+        <input id="nb-eleves" type="number" min="1" max="5000" value="200" oninput="updatePricing()"
+          style="width:110px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:#fff;font-size:16px;text-align:center" />
       </div>
-
       <div class="pricing-grid">
 
         <!-- STARTER -->
         <div class="price-card">
           <div class="price-name">Starter</div>
-          <div style="font-size:11px;color:var(--blue);background:rgba(39,98,255,0.1);padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:16px">jusqu'à 150 élèves</div>
-          <div class="price-amount"><span id="price-starter">200</span> <span style="font-size:16px;font-weight:500;color:var(--slate)">MAD</span></div>
-          <div class="price-per" id="per-starter">par mois · sans engagement</div>
+          <div style="font-size:11px;color:var(--blue);background:rgba(39,98,255,0.1);padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:16px">par élève · par an</div>
+          <div class="price-amount"><span id="price-starter">30</span> <span style="font-size:16px;font-weight:500;color:var(--slate)">MAD</span></div>
+          <div class="price-per" id="per-starter">par élève et par an</div>
           <div class="price-list">
-            <div class="price-item"><div class="price-check">✓</div>Jusqu'à 150 élèves</div>
             <div class="price-item"><div class="price-check">✓</div>Enseignants illimités</div>
             <div class="price-item"><div class="price-check">✓</div>Import direct Massar</div>
             <div class="price-item"><div class="price-check">✓</div>Prise de présence mobile</div>
@@ -446,6 +442,7 @@
             <div class="price-item"><div class="price-check">✓</div>Paiements, reçus et impayés</div>
             <div class="price-item"><div class="price-check">✓</div>Portail parents (FR/AR/EN)</div>
             <div class="price-item"><div class="price-check">✓</div>Devoirs en ligne pour les parents</div>
+            <div class="price-item"><div class="price-check">✓</div>Emploi du temps avec salles (import Excel)</div>
             <div class="price-item"><div class="price-check">✓</div>Rapports PDF &amp; Excel</div>
             <div class="price-item"><div class="price-check">✓</div>Assistant IA intégré</div>
           </div>
@@ -456,11 +453,10 @@
         <div class="price-card featured">
           <div class="featured-badge">LE PLUS POPULAIRE</div>
           <div class="price-name">Growth</div>
-          <div style="font-size:11px;color:#7AA3FF;background:rgba(39,98,255,0.15);padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:16px">jusqu'à 350 élèves</div>
-          <div class="price-amount"><span id="price-growth">300</span> <span style="font-size:16px;font-weight:500;color:rgba(255,255,255,0.6)">MAD</span></div>
-          <div class="price-per" id="per-growth">par mois · sans engagement</div>
+          <div style="font-size:11px;color:#7AA3FF;background:rgba(39,98,255,0.15);padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:16px">par élève · par an</div>
+          <div class="price-amount"><span id="price-growth">40</span> <span style="font-size:16px;font-weight:500;color:rgba(255,255,255,0.6)">MAD</span></div>
+          <div class="price-per" id="per-growth">par élève et par an</div>
           <div class="price-list">
-            <div class="price-item"><div class="price-check">✓</div>Jusqu'à 350 élèves</div>
             <div class="price-item"><div class="price-check">✓</div>Tout le plan Starter</div>
             <div class="price-item"><div class="price-check">✓</div>Notes des contrôles &amp; moyennes</div>
             <div class="price-item"><div class="price-check">✓</div>Onboarding personnalisé</div>
@@ -473,11 +469,10 @@
         <!-- PREMIUM -->
         <div class="price-card">
           <div class="price-name">Premium</div>
-          <div style="font-size:11px;color:var(--green);background:rgba(0,229,160,0.1);padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:16px">élèves illimités</div>
-          <div class="price-amount"><span id="price-premium">400</span> <span style="font-size:16px;font-weight:500;color:var(--slate)">MAD</span></div>
-          <div class="price-per" id="per-premium">par mois · sans engagement</div>
+          <div style="font-size:11px;color:var(--green);background:rgba(0,229,160,0.1);padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:16px">par élève · par an</div>
+          <div class="price-amount"><span id="price-premium">50</span> <span style="font-size:16px;font-weight:500;color:var(--slate)">MAD</span></div>
+          <div class="price-per" id="per-premium">par élève et par an</div>
           <div class="price-list">
-            <div class="price-item"><div class="price-check">✓</div>Élèves illimités</div>
             <div class="price-item"><div class="price-check">✓</div>Tout le plan Growth</div>
             <div class="price-item"><div class="price-check">✓</div>Support dédié WhatsApp</div>
             <div class="price-item"><div class="price-check">✓</div>Accompagnement à chaque rentrée (import Massar et réglages)</div>
@@ -488,30 +483,20 @@
           </a>
         </div>
       </div>
-      <p style="text-align:center;margin-top:24px;font-size:12px;color:var(--slate)">Essai gratuit 30 jours · Aucune carte bancaire · Adapté à l'année scolaire (10 mois)</p>
+      <p style="text-align:center;margin-top:24px;font-size:12px;color:var(--slate)">Essai gratuit 30 jours · Aucune carte bancaire · Prix pour une année scolaire</p>
 
       <script>
-        var isAnnuel = false;
-        var prices = { starter: 200, growth: 300, premium: 400 };
-        function togglePricing() {
-          isAnnuel = !isAnnuel;
-          var dot = document.getElementById('toggle-dot');
-          var lm  = document.getElementById('label-mensuel');
-          var la  = document.getElementById('label-annuel');
-          dot.style.transform    = isAnnuel ? 'translateX(24px)' : 'translateX(0)';
-          lm.style.color         = isAnnuel ? 'var(--slate)' : '#fff';
-          lm.style.fontWeight    = isAnnuel ? '500' : '600';
-          la.style.color         = isAnnuel ? '#fff' : 'var(--slate)';
-          la.style.fontWeight    = isAnnuel ? '600' : '500';
+        // Price per student per school year (same values as lib/pricing.ts)
+        var prices = { starter: 30, growth: 40, premium: 50 };
+        function updatePricing() {
+          var n = parseInt(document.getElementById('nb-eleves').value, 10);
           ['starter','growth','premium'].forEach(function(plan) {
-            var monthly = prices[plan];
-            var annual  = Math.round(monthly * 10 * 0.85);
-            document.getElementById('price-' + plan).textContent = isAnnuel ? annual : monthly;
-            document.getElementById('per-'   + plan).textContent = isAnnuel
-              ? 'par an · année scolaire (10 mois) · -15%'
-              : 'par mois · sans engagement';
+            var per = document.getElementById('per-' + plan);
+            if (!n || n < 1) { per.textContent = 'par élève et par an'; return; }
+            per.textContent = 'par élève et par an · ' + n + ' élèves = ' + (n * prices[plan]).toLocaleString('fr-FR') + ' MAD / an';
           });
         }
+        updatePricing();
       </script>
     </div>
   </div>

@@ -2,6 +2,7 @@
 // Handles teacher/admin invitation acceptance via token
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { CIN_RE, PHONE_RE, normCin } from '@/lib/staff'
 
 const INVITE_VALID_DAYS = 30
 
@@ -10,12 +11,20 @@ export async function POST(request: NextRequest) {
   const token    = typeof body.token === 'string' ? body.token : ''
   const name     = String(body.name ?? '').trim()
   const password = String(body.password ?? '')
+  const phone    = String(body.phone ?? '').trim()
+  const cin      = normCin(String(body.cin ?? ''))
 
   if (!token || !name || !password) {
     return NextResponse.json({ error: 'Token, name and password are required' }, { status: 400 })
   }
   if (name.length > 80) {
     return NextResponse.json({ error: 'Name is too long.' }, { status: 400 })
+  }
+  if (!PHONE_RE.test(phone)) {
+    return NextResponse.json({ error: 'Numéro de téléphone invalide.' }, { status: 400 })
+  }
+  if (!CIN_RE.test(cin)) {
+    return NextResponse.json({ error: 'CIN invalide (ex. : AB123456).' }, { status: 400 })
   }
   if (password.length < 8) {
     return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 })
@@ -89,6 +98,13 @@ export async function POST(request: NextRequest) {
     await release()
     return NextResponse.json({ error: 'Failed to create profile.' }, { status: 500 })
   }
+
+  // 5. Phone + CIN, in the private staff_details table (school admins + the person only)
+  const { error: detErr } = await admin.from('staff_details').upsert({
+    profile_id: userData.user.id, school_id: invitation.school_id, phone, cin,
+    updated_at: new Date().toISOString(),
+  })
+  if (detErr) console.error('accept-staff-invite staff_details error:', detErr.message)
 
   return NextResponse.json({ success: true })
 }

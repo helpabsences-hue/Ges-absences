@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { PRICE_PER_STUDENT, annualPrice, fmtMAD } from '@/lib/pricing'
 
 interface School {
   id:            string
@@ -24,11 +25,7 @@ interface School {
   storageMB:       number
 }
 
-const PLAN_LIMITS: Record<string, number> = {
-  starter: 150,
-  growth:  350,
-  premium: Infinity,
-}
+// Price per student per year (lib/pricing.ts)
 
 const PLAN_LABELS: Record<string, { label: string; color: string; bg: string }> = {
   starter: { label: 'Starter',  color: 'text-blue-400',   bg: 'bg-blue-500/10 border-blue-500/30'   },
@@ -204,6 +201,9 @@ export default function SuperAdminDashboard() {
       isTrialExpired(s.status, s.trial_ends_at) || isPaymentExpired(s.status, s.paid_until) || s.status === 'inactive'
     ).length,
     totalStudents:   schools.reduce((a, s) => a + s.studentCount, 0),
+    // Yearly revenue of the paying schools (active and not expired), at their plan's price per student
+    yearlyRevenue:   schools.filter(s => s.status === 'active' && !isPaymentExpired(s.status, s.paid_until))
+                            .reduce((a, s) => a + annualPrice(s.plan, s.studentCount), 0),
     totalAttendance: schools.reduce((a, s) => a + s.attendanceCount, 0),
     totalStorageMB:  Math.round(schools.reduce((a, s) => a + s.storageMB, 0) * 100) / 100,
   }
@@ -290,10 +290,14 @@ export default function SuperAdminDashboard() {
               <span>500 MB</span>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-4 pt-2 border-t border-slate-800">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-slate-800">
             <div className="text-center">
               <p className="text-xl font-bold text-white">{stats.totalStudents.toLocaleString()}</p>
               <p className="text-xs text-slate-500 mt-0.5">Étudiants total</p>
+            </div>
+            <div className="text-center">
+              <p className="text-xl font-bold text-green-400 whitespace-nowrap">{fmtMAD(stats.yearlyRevenue)}</p>
+              <p className="text-xs text-slate-500 mt-0.5">Revenu annuel (écoles actives)</p>
             </div>
             <div className="text-center">
               <p className="text-xl font-bold text-white">{stats.totalAttendance.toLocaleString()}</p>
@@ -328,9 +332,7 @@ export default function SuperAdminDashboard() {
             const isExpired = school.status === 'trial' && trialEnd && trialEnd < new Date()
             const daysLeft  = trialEnd ? Math.max(0, Math.ceil((trialEnd.getTime() - Date.now()) / 86400000)) : null
             const planInfo  = PLAN_LABELS[school.plan] ?? PLAN_LABELS.starter
-            const planLimit = PLAN_LIMITS[school.plan] ?? 150
-            const atLimit   = school.studentCount >= planLimit
-            const nearLimit = school.studentCount >= planLimit * 0.8 && !atLimit
+            const yearly = annualPrice(school.plan, school.studentCount)
 
             return (
               <div key={school.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 hover:border-slate-700 transition">
@@ -361,27 +363,19 @@ export default function SuperAdminDashboard() {
                         value={school.plan}
                         onChange={e => updatePlan(school.id, e.target.value)}
                         className="text-xs bg-slate-800 border border-slate-700 text-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:border-blue-500 cursor-pointer">
-                        <option value="starter">Starter (≤150 élèves)</option>
-                        <option value="growth">Growth (≤350 élèves)</option>
-                        <option value="premium">Premium (illimité)</option>
+                        <option value="starter">Starter ({PRICE_PER_STUDENT.starter} MAD/élève/an)</option>
+                        <option value="growth">Growth ({PRICE_PER_STUDENT.growth} MAD/élève/an)</option>
+                        <option value="premium">Premium ({PRICE_PER_STUDENT.premium} MAD/élève/an)</option>
                       </select>
-                      {/* Limit warnings */}
-                      {atLimit && (
-                        <span className="text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/30 px-2 py-0.5 rounded-lg">
-                          ⚠️ Limite atteinte ({school.studentCount}/{planLimit})
-                        </span>
-                      )}
-                      {nearLimit && (
-                        <span className="text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-lg">
-                          ⚠️ Proche limite ({school.studentCount}/{planLimit})
-                        </span>
-                      )}
+                      <span className="text-xs font-semibold text-blue-300 bg-blue-500/10 border border-blue-500/30 px-2 py-0.5 rounded-lg whitespace-nowrap">
+                        {fmtMAD(yearly)} / an
+                      </span>
                     </div>
 
                     {/* Stats row */}
                     <div className="flex flex-wrap gap-4 mt-3">
                       <div className="flex items-center gap-1.5">
-                        <span className={`text-lg font-bold ${atLimit ? 'text-red-400' : 'text-white'}`}>{school.studentCount}</span>
+                        <span className="text-lg font-bold text-white">{school.studentCount}</span>
                         <span className="text-xs text-slate-500">étudiants</span>
                       </div>
                       <div className="flex items-center gap-1.5">

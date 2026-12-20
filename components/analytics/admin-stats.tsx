@@ -55,8 +55,8 @@ export function AdminStats({ lang = 'fr' }: { lang?: Lang }) {
       { count: absences },
       { data: todayRecords },
     ] = await Promise.all([
-      sb.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'teacher'),
-      sb.from('students').select('*', { count: 'exact', head: true }),
+      sb.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'teacher').is('archived_at', null),
+      sb.from('students').select('*', { count: 'exact', head: true }).is('archived_at', null),
       sb.from('attendance')
         .select('*, class_sessions!inner(session_date)', { count: 'exact', head: true })
         .eq('status', 'absent')

@@ -48,6 +48,7 @@ async function findChildren(admin: Admin, schoolId: string, children: ChildIn[],
     const { data } = await admin.from('students')
       .select('id, name, date_of_birth, parent_email, groups(name)')
       .eq('school_id', schoolId)
+      .is('archived_at', null)
       .ilike('massar_code', massar_code)      // code is letters/digits only → exact match, any case
     const st = (data ?? []).find((s: any) => s.date_of_birth === date_of_birth) as any
     if (!st) {

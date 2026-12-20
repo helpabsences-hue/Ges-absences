@@ -25,6 +25,7 @@ export interface Profile {
   school_id: string
   student_id?: string | null
   created_at: string
+  archived_at?: string | null
 }
 
 // Profile with school joined (used in auth store)
@@ -102,12 +103,25 @@ export interface TeacherPlanning {
   start_time: string   // "08:00:00"
   end_time: string     // "09:00:00"
   school_id: string
+  room_id?:     string | null
+  archived_at?: string | null
+  session_date?: string | null
 }
 
 export interface TeacherPlanningFull extends TeacherPlanning {
   profiles: Pick<Profile, 'id' | 'name' | 'email'>
   groups: Pick<Group, 'id' | 'name' | 'year'>
   courses: Pick<Course, 'id' | 'name'>
+  rooms?: Pick<Room, 'id' | 'name'> | null
+}
+
+// ─── Room (salle) ─────────────────────────────────────────
+export interface Room {
+  id: string
+  school_id: string
+  name: string
+  capacity: number | null
+  archived_at?: string | null
 }
 
 // ─── Class Session ────────────────────────────────────────
@@ -203,4 +217,5 @@ export interface AddPlanningPayload {
   start_time:    string
   end_time:      string
   session_date?: string
+  room_id?:      string | null
 }

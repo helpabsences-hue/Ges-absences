@@ -232,7 +232,7 @@ const NAV_LABELS: Record<string, Record<Lang, string>> = {
   '/dashboard/groups':      { fr: 'Groupes',          en: 'Groups',         ar: 'الفصول'         },
   '/dashboard/fields':      { fr: 'Filières',         en: 'Fields',         ar: 'الشُّعَب'       },
   '/dashboard/courses':     { fr: 'Matières',         en: 'Courses',        ar: 'المواد'         },
-  '/dashboard/planning':    { fr: 'Planning',         en: 'Planning',       ar: 'الجدول الزمني'  },
+  '/dashboard/planning':    { fr: 'Emploi du temps',  en: 'Timetable',      ar: 'جدول الحصص'    },
   '/dashboard/justifications': { fr: 'Justifications', en: 'Justifications', ar: 'التبريرات'   },
   '/dashboard/homework':    { fr: 'Devoirs',          en: 'Homework',       ar: 'الواجبات'       },
   '/dashboard/grades':      { fr: 'Notes',            en: 'Grades',         ar: 'النقط'          },

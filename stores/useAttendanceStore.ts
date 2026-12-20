@@ -371,9 +371,11 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
         *,
         profiles ( id, name, email ),
         groups   ( id, name, year ),
-        courses  ( id, name )
+        courses  ( id, name ),
+        rooms    ( id, name )
       `)
       .eq('teacher_id', uid)
+      .is('archived_at', null)
       .order('day')
       .order('start_time')
 
@@ -417,6 +419,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       .from('students')
       .select('id, name, massar_code, group_id, school_id')
       .eq('group_id', slot.group_id)
+      .is('archived_at', null)
       .order('name')
 
     const studs = (students ?? []) as Student[]

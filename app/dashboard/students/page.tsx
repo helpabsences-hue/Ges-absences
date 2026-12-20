@@ -36,6 +36,7 @@ const UI: Record<Lang, {
   parentLink: string; parentLinkTitle: string; parentLinkDesc: string; copy: string; copied: string; whatsapp: string; waText: string
   confirmBulk: string; confirmBulkMsg: string
   cancelLabel: string; deleteLabel: string
+  showArchived: string; showActive: string; archivedTitle: string; restore: string; confirmRestore: string; confirmRestoreMsg: string
 }> = {
   fr: {
     title: 'Étudiants', subtitle: ' étudiants inscrits', subtitleOne: ' étudiant inscrit',
@@ -52,15 +53,17 @@ const UI: Record<Lang, {
     unassigned: 'Non assigné', noMatch: 'Aucun étudiant ne correspond', noStudents: 'Aucun étudiant pour le moment',
     noStudentsHint: 'Ajoutez manuellement ou importez un fichier CSV',
     showing: 'Affichage de', of: 'sur',
-    confirmDelete: 'Supprimer cet étudiant ?',
+    confirmDelete: 'Archiver cet étudiant ?',
     errDob: 'La date de naissance est obligatoire.', errGender: 'Veuillez choisir le sexe.',
     birthDate: 'Date de naissance', gender: 'Sexe', boy: 'Garçon', girl: 'Fille', optional: '(optionnel)',
     parentLink: 'Lien parents', parentLinkTitle: 'Lien d\'inscription des parents',
     parentLinkDesc: 'Envoyez ce lien aux parents. Ils créent leur compte avec le code Massar et la date de naissance de leurs enfants.',
     copy: 'Copier', copied: 'Copié ✓', whatsapp: 'Envoyer sur WhatsApp',
     waText: 'Bonjour, créez votre espace parent {school} pour suivre les absences et paiements de vos enfants. Il suffit du code Massar et de la date de naissance : {link}',
-    confirmBulk: 'Supprimer les étudiants', confirmBulkMsg: 'Cette action est irréversible.',
-    cancelLabel: 'Annuler', deleteLabel: 'Supprimer',
+    confirmBulk: 'Archiver les étudiants', confirmBulkMsg: 'Ils n’apparaîtront plus dans les listes, mais leur historique (absences, notes, paiements) est conservé. Vous pourrez les restaurer.',
+    cancelLabel: 'Annuler', deleteLabel: 'Archiver',
+    showArchived: 'Voir les archivés', showActive: 'Élèves actuels', archivedTitle: 'Élèves archivés', restore: 'Restaurer',
+    confirmRestore: 'Restaurer les étudiants', confirmRestoreMsg: 'Ils reviendront dans les listes de leur classe.',
   },
   en: {
     title: 'Students', subtitle: ' students registered', subtitleOne: ' student registered',
@@ -77,15 +80,17 @@ const UI: Record<Lang, {
     unassigned: 'Unassigned', noMatch: 'No students match your filters', noStudents: 'No students yet',
     noStudentsHint: 'Add one manually or import a CSV file',
     showing: 'Showing', of: 'of',
-    confirmDelete: 'Delete this student?',
+    confirmDelete: 'Archive this student?',
     errDob: 'Date of birth is required.', errGender: 'Please select the gender.',
     birthDate: 'Date of birth', gender: 'Gender', boy: 'Boy', girl: 'Girl', optional: '(optional)',
     parentLink: 'Parent link', parentLinkTitle: 'Parent registration link',
     parentLinkDesc: 'Send this link to parents. They create their account with the Massar code and date of birth of their children.',
     copy: 'Copy', copied: 'Copied ✓', whatsapp: 'Send on WhatsApp',
     waText: 'Hello, create your {school} parent account to follow your children\'s absences and payments. You only need the Massar code and date of birth: {link}',
-    confirmBulk: 'Delete students', confirmBulkMsg: 'This action cannot be undone.',
-    cancelLabel: 'Cancel', deleteLabel: 'Delete',
+    confirmBulk: 'Archive students', confirmBulkMsg: 'They will no longer appear in the lists, but their history (absences, grades, payments) is kept. You can restore them.',
+    cancelLabel: 'Cancel', deleteLabel: 'Archive',
+    showArchived: 'Show archived', showActive: 'Current students', archivedTitle: 'Archived students', restore: 'Restore',
+    confirmRestore: 'Restore students', confirmRestoreMsg: 'They will be back in their class lists.',
   },
   ar: {
     title: 'الطلاب', subtitle: ' طالب مسجل', subtitleOne: ' طالب مسجل',
@@ -102,15 +107,17 @@ const UI: Record<Lang, {
     unassigned: 'غير مسند', noMatch: 'لا يوجد طالب يطابق الفلتر', noStudents: 'لا يوجد طلاب بعد',
     noStudentsHint: 'أضف يدوياً أو استورد ملف CSV',
     showing: 'عرض', of: 'من',
-    confirmDelete: 'حذف هذا الطالب؟',
+    confirmDelete: 'أرشفة هذا الطالب؟',
     errDob: 'تاريخ الازدياد مطلوب.', errGender: 'الرجاء اختيار النوع.',
     birthDate: 'تاريخ الازدياد', gender: 'النوع', boy: 'ذكر', girl: 'أنثى', optional: '(اختياري)',
     parentLink: 'رابط الآباء', parentLinkTitle: 'رابط تسجيل الآباء',
     parentLinkDesc: 'أرسل هذا الرابط إلى الآباء. ينشئون حسابهم برمز مسار وتاريخ ازدياد أبنائهم.',
     copy: 'نسخ', copied: 'تم النسخ ✓', whatsapp: 'إرسال عبر واتساب',
     waText: 'السلام عليكم، أنشئ فضاء ولي الأمر الخاص بك في {school} لتتبع غياب وأداءات أبنائك. يكفي رمز مسار وتاريخ الازدياد: {link}',
-    confirmBulk: 'حذف الطلاب', confirmBulkMsg: 'هذا الإجراء لا يمكن التراجع عنه.',
-    cancelLabel: 'إلغاء', deleteLabel: 'حذف',
+    confirmBulk: 'أرشفة الطلاب', confirmBulkMsg: 'لن يظهروا في القوائم، لكن سجلهم (الغياب، النقط، الأداءات) محفوظ. يمكنكم استرجاعهم.',
+    cancelLabel: 'إلغاء', deleteLabel: 'أرشفة',
+    showArchived: 'عرض المؤرشفين', showActive: 'التلاميذ الحاليون', archivedTitle: 'التلاميذ المؤرشفون', restore: 'استرجاع',
+    confirmRestore: 'استرجاع الطلاب', confirmRestoreMsg: 'سيعودون إلى قوائم أقسامهم.',
   },
 }
 
@@ -122,7 +129,7 @@ const EMPTY: AddStudentPayload = { name: '', massar_code: '', group_id: '', date
 const fmtDate = (d?: string | null) => d ? d.split('-').reverse().join('/') : ''
 
 export default function StudentsPage() {
-  const { students, loading, error, fetchStudents, addStudent, updateStudent, deleteStudent } = useStudentStore()
+  const { students, loading, error, fetchStudents, addStudent, updateStudent, deleteStudent, restoreStudent, showArchived, setShowArchived } = useStudentStore()
   const { groups, fetchGroups } = useGroupStore()
   const { language } = useSettingsStore()
   const lang = (language || 'fr') as Lang
@@ -166,7 +173,7 @@ export default function StudentsPage() {
 
   const handleBulkDelete = async () => {
     setDeleting(true)
-    for (const id of selected) await deleteStudent(id)
+    for (const id of selected) await (showArchived ? restoreStudent(id) : deleteStudent(id))
     setSelected(new Set()); setDeleting(false); setConfirmOpen(false)
   }
 
@@ -231,12 +238,17 @@ export default function StudentsPage() {
       {/* Header */}
       <div className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0 sm:justify-between ${isRtl ? 'sm:flex-row-reverse' : ''}`}>
         <div>
-          <h2 className="text-lg sm:text-xl font-semibold text-white">{ui.title}</h2>
+          <h2 className="text-lg sm:text-xl font-semibold text-white">{showArchived ? ui.archivedTitle : ui.title}</h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
             {students.length}{students.length !== 1 ? ui.subtitle : ui.subtitleOne}
           </p>
         </div>
         <div className={`flex items-center gap-2 ${isRtl ? 'flex-row-reverse' : ''}`}>
+          <button onClick={() => { setSelected(new Set()); setShowArchived(!showArchived) }}
+            className={`text-sm font-medium px-3 sm:px-4 py-2.5 rounded-xl border transition-all
+              ${showArchived ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'}`}>
+            {showArchived ? `← ${ui.showActive}` : `🗄 ${ui.showArchived}`}
+          </button>
           <button onClick={() => { setShowLink(v => !v); setShowUpload(false); setShowForm(false) }}
             className={`flex items-center gap-2 text-sm font-medium px-3 sm:px-4 py-2.5 rounded-xl border transition-all ${isRtl ? 'flex-row-reverse' : ''}
               ${showLink ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'}`}>
@@ -406,8 +418,8 @@ export default function StudentsPage() {
           <div className="flex items-center gap-2">
             <button onClick={() => setSelected(new Set())} className="text-xs text-slate-400 hover:text-white px-3 py-1.5 rounded-lg hover:bg-slate-800 transition">{ui.cancelLabel}</button>
             <button onClick={() => setConfirmOpen(true)} disabled={deleting}
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white transition disabled:opacity-50 flex items-center gap-1.5">
-              {deleting ? (<><svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>{ui.deleteLabel}…</>) : `🗑 ${ui.deleteLabel} (${selected.size})`}
+              className={`text-xs font-semibold px-3 py-1.5 rounded-lg ${showArchived ? 'bg-green-600 hover:bg-green-500' : 'bg-amber-600 hover:bg-amber-500'} text-white transition disabled:opacity-50 flex items-center gap-1.5`}>
+              {deleting ? (<><svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>…</>) : `${showArchived ? '↩ ' + ui.restore : '🗄 ' + ui.deleteLabel} (${selected.size})`}
             </button>
           </div>
         </div>
@@ -502,9 +514,10 @@ export default function StudentsPage() {
 
       <ConfirmDialog
         open={confirmOpen}
-        title={`${ui.confirmBulk} (${selected.size})`}
-        message={ui.confirmBulkMsg}
-        confirmLabel={ui.deleteLabel}
+        title={`${showArchived ? ui.confirmRestore : ui.confirmBulk} (${selected.size})`}
+        message={showArchived ? ui.confirmRestoreMsg : ui.confirmBulkMsg}
+        confirmLabel={showArchived ? ui.restore : ui.deleteLabel}
+        tone={showArchived ? 'success' : 'danger'}
         cancelLabel={ui.cancelLabel}
         loading={deleting}
         onConfirm={handleBulkDelete}
