@@ -58,6 +58,11 @@ export default function ScheduleCard({ slot, isToday, onStart, loading, isDone, 
             <span className="text-xs text-slate-500 font-mono">
               {fmt(slot.start_time)} – {fmt(slot.end_time)}
             </span>
+            {slot.rooms?.name && (
+              <span className="text-xs bg-blue-500/10 text-blue-300 font-medium px-2 py-0.5 rounded-md">
+                🚪 <bdi>{slot.rooms.name}</bdi>
+              </span>
+            )}
             {!isToday && (
               <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${DAY_COLORS[slot.day] ?? ''}`}>
                 {slot.day}

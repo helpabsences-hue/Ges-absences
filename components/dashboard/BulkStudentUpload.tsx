@@ -63,17 +63,12 @@ export default function BulkStudentUpload() {
     const school_id = profile!.school_id!
     const res: UploadResult = { inserted: 0, updated: 0, moved: 0, groupsCreated: [], format: parsed.format, skipped: [], errors: [] }
 
-    // ── Plan limit ──
-    const { data: school } = await supabase.from('schools').select('plan').eq('id', school_id).single()
-    const plan  = school?.plan ?? 'starter'
-    const PLAN_LIMITS: Record<string, number> = { starter: 150, growth: 350, premium: Infinity }
-    const limit = PLAN_LIMITS[plan] ?? 150
+    // No student limit: schools pay per student (lib/pricing.ts)
 
     // ── Existing students (by Massar code) ──
     const { data: existingRows } = await supabase
-      .from('students').select('id, massar_code, group_id, date_of_birth, gender').eq('school_id', school_id)
+      .from('students').select('id, massar_code, group_id, date_of_birth, gender, archived_at').eq('school_id', school_id)
     const existing = new Map((existingRows ?? []).map((s: any) => [String(s.massar_code).trim().toUpperCase(), s]))
-    const remaining = limit - existing.size
 
     // ── Groups (create missing ones for a Massar file) ──
     const { data: groups } = await supabase.from('groups').select('id, name').eq('school_id', school_id)
@@ -115,6 +110,7 @@ export default function BulkStudentUpload() {
         if (moved) values.group_id = group_id
         if (r.date_of_birth && !old.date_of_birth) values.date_of_birth = r.date_of_birth
         if (r.gender && !old.gender) values.gender = r.gender
+        if (old.archived_at) values.archived_at = null   // back in the Massar file → student is back
         if (Object.keys(values).length > 0) toUpdate.push({ id: old.id, values, moved })
         else if (!group_id) res.skipped.push(`${r.line}: groupe "${r.group_name}" introuvable`)
         else res.skipped.push(`${r.line}: ${r.name} existe déjà`)
@@ -122,11 +118,6 @@ export default function BulkStudentUpload() {
       }
 
       if (!group_id) { res.skipped.push(`${r.line}: groupe "${r.group_name}" introuvable`); continue }
-
-      if (toInsert.length >= remaining) {
-        res.skipped.push(`${r.line}: limite du plan ${plan} atteinte (${limit} élèves max)`)
-        continue
-      }
 
       toInsert.push({
         name: r.name, massar_code: r.massar_code, group_id, school_id,
@@ -136,10 +127,6 @@ export default function BulkStudentUpload() {
         parent_phone:  r.parent_phone ?? null,
         parent_email:  r.parent_email ?? null,
       })
-    }
-
-    if (remaining <= 0 && toInsert.length === 0 && parsed.rows.some(r => !existing.has(r.massar_code.toUpperCase()))) {
-      toast.error(`Limite du plan ${plan} atteinte (${limit} élèves). Contactez-nous pour upgrader.`)
     }
 
     // ── Insert (batch; if a code is taken elsewhere, retry one by one) ──

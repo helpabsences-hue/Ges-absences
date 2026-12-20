@@ -185,13 +185,17 @@ interface StudentState {
   fetchStudents: () => Promise<void>
   addStudent:    (data: AddStudentPayload) => Promise<string | null>
   updateStudent: (id: string, data: Partial<AddStudentPayload>) => Promise<void>
-  deleteStudent: (id: string) => Promise<void>
+  deleteStudent: (id: string) => Promise<void>   // ARCHIVES the student (history kept)
+  restoreStudent: (id: string) => Promise<void>
+  showArchived:  boolean
+  setShowArchived: (v: boolean) => Promise<void>
 }
 
 export const useStudentStore = create<StudentState>((set, get) => ({
   students: [],
   loading:  false,
   error:    null,
+  showArchived: false,
 
   // ── Fetch ──────────────────────────────────────────────
   fetchStudents: async () => {
@@ -200,11 +204,13 @@ export const useStudentStore = create<StudentState>((set, get) => ({
     const school_id = useAuthStore.getState().profile?.school_id
     if (!school_id) { set({ loading: false }); return }
 
-    const { data, error } = await supabase
+    let q = supabase
       .from('students')
       .select('*, groups(id, name, year)')
       .eq('school_id', school_id)
-      .order('name', { ascending: true })
+    // Archived students are listed only when asked for
+    q = get().showArchived ? q.not('archived_at', 'is', null) : q.is('archived_at', null)
+    const { data, error } = await q.order('name', { ascending: true })
 
     if (error) {
       set({ error: error.message, loading: false })
@@ -247,49 +253,28 @@ export const useStudentStore = create<StudentState>((set, get) => ({
   },
 
   // ── Delete ─────────────────────────────────────────────
+  // Students are never deleted: deleting erased their attendance, grades, payments and
+  // justifications. Archiving hides them from the lists and keeps all of that history.
   deleteStudent: async (id) => {
-    const supabase = createClient()
-
-    // 1. Get student's parent_email before deleting
-    const { data: student } = await supabase
+    const { error } = await createClient()
       .from('students')
-      .select('parent_email')
+      .update({ archived_at: new Date().toISOString() })
       .eq('id', id)
-      .maybeSingle()
-
-    // 2. Delete student from DB
-    const { error } = await supabase
-      .from('students')
-      .delete()
-      .eq('id', id)
-
     if (error) { set({ error: error.message }); return }
-
-    // 3. Delete parent from auth if they have no other children
-    if (student?.parent_email) {
-      const { count } = await supabase
-        .from('students')
-        .select('*', { count: 'exact', head: true })
-        .eq('parent_email', student.parent_email)
-
-      if (!count || count === 0) {
-        const { data: parentProfile } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('email', student.parent_email)
-          .eq('role', 'parent')
-          .maybeSingle()
-
-        if (parentProfile?.id) {
-          await fetch('/api/delete-user', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ user_id: parentProfile.id })
-          })
-        }
-      }
-    }
-
     set((s) => ({ students: s.students.filter((st) => st.id !== id) }))
+  },
+
+  restoreStudent: async (id) => {
+    const { error } = await createClient()
+      .from('students')
+      .update({ archived_at: null })
+      .eq('id', id)
+    if (error) { set({ error: error.message }); return }
+    set((s) => ({ students: s.students.filter((st) => st.id !== id) }))
+  },
+
+  setShowArchived: async (v) => {
+    set({ showArchived: v })
+    await get().fetchStudents()
   },
 }))

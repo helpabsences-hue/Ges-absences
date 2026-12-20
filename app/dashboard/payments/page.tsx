@@ -46,7 +46,7 @@ export default function PaymentsPage() {
     const [g, s, p] = await Promise.all([
       supabase.from('groups').select('id, name').eq('school_id', schoolId).order('name'),
       supabase.from('students').select('id, name, massar_code, group_id, parent_name, parent_phone')
-        .eq('school_id', schoolId).order('name'),
+        .eq('school_id', schoolId).is('archived_at', null).order('name'),
       supabase.from('payments').select(PAYMENT_COLUMNS)
         .eq('school_id', schoolId).eq('school_year', schoolYear),
     ])

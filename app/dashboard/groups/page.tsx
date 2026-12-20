@@ -113,7 +113,7 @@ export default function GroupsPage() {
 
   const fetchCounts = useCallback(async () => {
     const supabase = createClient()
-    const { data } = await supabase.from('students').select('group_id')
+    const { data } = await supabase.from('students').select('group_id').is('archived_at', null)
     if (!data) return
     const map: Record<string, number> = {}
     data.forEach((s: any) => { if (s.group_id) map[s.group_id] = (map[s.group_id] ?? 0) + 1 })

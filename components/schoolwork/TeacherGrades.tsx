@@ -79,7 +79,7 @@ export default function TeacherGrades({ slots, teacherId, schoolId, lang }: Prop
     setOpen(e); setMsg(null); setRows([])
     const supabase = createClient()
     const [{ data: studs }, { data: grades }] = await Promise.all([
-      supabase.from('students').select('id, name').eq('group_id', e.group_id).order('name'),
+      supabase.from('students').select('id, name').eq('group_id', e.group_id).is('archived_at', null).order('name'),
       supabase.from('grades').select('student_id, score, absent, comment').eq('evaluation_id', e.id),
     ])
     const byId = new Map((grades ?? []).map((g: any) => [g.student_id, g]))
