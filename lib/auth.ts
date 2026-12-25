@@ -37,6 +37,7 @@ export async function requireAuth(allowedRoles?: Role[]): Promise<ProfileWithSch
   if (allowedRoles && !allowedRoles.includes(profile.role)) {
     if (profile.role === 'teacher')          redirect('/teacher')
     else if (profile.role === 'parent')      redirect('/parent')
+    else if (profile.role === 'transport')   redirect('/transport')
     else if (profile.role === 'platform_admin') redirect('/super-admin')
     else redirect('/dashboard')
   }

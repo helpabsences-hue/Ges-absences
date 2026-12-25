@@ -256,6 +256,7 @@ export default function LoginPage() {
 
     if (profile?.role === 'teacher')             router.push('/teacher')
     else if (profile?.role === 'parent')         router.push('/parent')
+    else if (profile?.role === 'transport')      router.push('/transport')
     else if (profile?.role === 'platform_admin') router.push('/super-admin')
     else                                         router.push('/dashboard')
   }

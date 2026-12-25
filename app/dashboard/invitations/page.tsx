@@ -14,7 +14,7 @@ const UI: Record<Lang, {
   title: string; subtitle: string
   totalSent: string; pending: string; accepted: string
   sendTitle: string; emailLabel: string; emailPlaceholder: string
-  roleLabel: string; roleTeacher: string; roleAdmin: string
+  roleLabel: string; roleTeacher: string; roleAdmin: string; roleTransport: string
   sendBtn: string; sending: string
   errEmail: string; copyBtn: string; shareLinkLabel: string
   listTitle: string; refresh: string
@@ -29,7 +29,7 @@ const UI: Record<Lang, {
     totalSent: 'Total envoyées', pending: 'En attente', accepted: 'Acceptées',
     sendTitle: 'Envoyer une Invitation',
     emailLabel: 'Adresse email', emailPlaceholder: 'collegue@ecole.com',
-    roleLabel: 'Rôle', roleTeacher: 'Enseignant', roleAdmin: 'Administrateur',
+    roleLabel: 'Rôle', roleTeacher: 'Enseignant', roleAdmin: 'Administrateur', roleTransport: 'Transport (chauffeur / accompagnatrice)',
     sendBtn: 'Envoyer', sending: 'Envoi…',
     errEmail: 'L\'email est obligatoire.', copyBtn: 'Copier', shareLinkLabel: 'Partagez ce lien manuellement :',
     listTitle: 'Invitations Envoyées', refresh: 'Actualiser',
@@ -44,7 +44,7 @@ const UI: Record<Lang, {
     totalSent: 'Total sent', pending: 'Pending', accepted: 'Accepted',
     sendTitle: 'Send New Invitation',
     emailLabel: 'Email address', emailPlaceholder: 'colleague@school.com',
-    roleLabel: 'Role', roleTeacher: 'Teacher', roleAdmin: 'Admin',
+    roleLabel: 'Role', roleTeacher: 'Teacher', roleAdmin: 'Admin', roleTransport: 'Transport (driver / bus assistant)',
     sendBtn: 'Send Invite', sending: 'Sending…',
     errEmail: 'Email is required.', copyBtn: 'Copy', shareLinkLabel: 'Share this link manually:',
     listTitle: 'Sent Invitations', refresh: 'Refresh',
@@ -59,7 +59,7 @@ const UI: Record<Lang, {
     totalSent: 'إجمالي المُرسَلة', pending: 'قيد الانتظار', accepted: 'مقبولة',
     sendTitle: 'إرسال دعوة جديدة',
     emailLabel: 'البريد الإلكتروني', emailPlaceholder: 'زميل@مدرسة.com',
-    roleLabel: 'الدور', roleTeacher: 'أستاذ', roleAdmin: 'مدير',
+    roleLabel: 'الدور', roleTeacher: 'أستاذ', roleAdmin: 'مدير', roleTransport: 'النقل (سائق / مرافقة)',
     sendBtn: 'إرسال', sending: 'جارٍ الإرسال…',
     errEmail: 'البريد الإلكتروني مطلوب.', copyBtn: 'نسخ', shareLinkLabel: 'شارك هذا الرابط يدوياً:',
     listTitle: 'الدعوات المُرسَلة', refresh: 'تحديث',
@@ -78,6 +78,7 @@ const STATUS_STYLES = {
 const ROLE_STYLES = {
   admin:   'bg-purple-500/10 text-purple-400',
   teacher: 'bg-blue-500/10   text-blue-400',
+  transport: 'bg-amber-500/10 text-amber-400',
 }
 
 const EMPTY: InvitePayload = { email: '', role: 'teacher' }
@@ -167,9 +168,10 @@ export default function InvitationsPage() {
               <div className="w-40 sm:w-44">
                 <label className={`block text-xs font-medium text-slate-400 mb-1.5 ${isRtl ? 'text-right' : ''}`}>{ui.roleLabel}</label>
                 <select value={form.role}
-                  onChange={e => setForm(f => ({ ...f, role: e.target.value as 'admin' | 'teacher' }))}
+                  onChange={e => setForm(f => ({ ...f, role: e.target.value as 'admin' | 'teacher' | 'transport' }))}
                   className={`w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition ${isRtl ? 'text-right' : ''}`}>
                   <option value="teacher">{ui.roleTeacher}</option>
+                  <option value="transport">{ui.roleTransport}</option>
                   {canInviteAdmin && <option value="admin">{ui.roleAdmin}</option>}
                 </select>
               </div>
@@ -242,7 +244,7 @@ export default function InvitationsPage() {
                       <td className="px-4 sm:px-5 py-4"><span className="text-sm text-white">{inv.email}</span></td>
                       <td className="px-4 sm:px-5 py-4">
                         <span className={`text-xs font-semibold px-2 py-1 rounded-lg ${ROLE_STYLES[inv.role]}`}>
-                          {inv.role === 'admin' ? ui.roleAdmin : ui.roleTeacher}
+                          {inv.role === 'admin' ? ui.roleAdmin : inv.role === 'transport' ? ui.roleTransport : ui.roleTeacher}
                         </span>
                       </td>
                       <td className="px-4 sm:px-5 py-4">

@@ -8,9 +8,9 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 // Which roles each caller role is allowed to archive / restore
 const CAN_ARCHIVE: Record<string, string[]> = {
-  platform_admin: ['super_admin', 'admin', 'teacher', 'parent'],
-  super_admin:    ['admin', 'teacher', 'parent'],
-  admin:          ['teacher', 'parent'],
+  platform_admin: ['super_admin', 'admin', 'teacher', 'transport', 'parent'],
+  super_admin:    ['admin', 'teacher', 'transport', 'parent'],
+  admin:          ['teacher', 'transport', 'parent'],
 }
 
 const BAN_FOREVER = '876000h'   // ~100 years
