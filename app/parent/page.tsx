@@ -13,6 +13,7 @@ import { canUseGrades } from '@/lib/schoolwork'
 import { JustifyModal, JustificationList } from '@/components/justifications/ParentJustify'
 import { type Justification, JUSTIF_COLUMNS, T as JT, statusForDate, statusBadge } from '@/lib/justifications'
 import { localDate } from '@/lib/utils'
+import ParentTransport from '@/components/transport/ParentTransport'
 
 interface Child {
     id: string
@@ -432,6 +433,13 @@ export default function ParentDashboard() {
                         parentId={parentIdRef.current} date={justifyDate} lang={jlang}
                         onClose={() => setJustifyDate(null)}
                         onSent={() => { setJustifyDate(null); setJustifyMsg(jt.sentOk); loadJustifs(selectedChild.id) }} />
+                )}
+
+                {/* School transport (only if the child rides a circuit) */}
+                {selectedChild && (
+                    <ParentTransport key={'tr-' + selectedChild.id} studentId={selectedChild.id} schoolId={selectedChild.school_id}
+                        parentId={parentIdRef.current} childName={selectedChild.name}
+                        lang={(language || 'fr') as 'fr' | 'en' | 'ar'} />
                 )}
 
                 {/* Homework (all plans) */}

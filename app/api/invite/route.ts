@@ -31,11 +31,11 @@ export async function POST(request: NextRequest) {
   if (!['super_admin', 'admin'].includes(caller.role) || !caller.school_id) {
     return NextResponse.json({ error: 'You are not allowed to send invitations.' }, { status: 403 })
   }
-  if (role !== 'admin' && role !== 'teacher') {
+  if (role !== 'admin' && role !== 'teacher' && role !== 'transport') {
     return NextResponse.json({ error: 'Invalid role.' }, { status: 400 })
   }
-  if (caller.role === 'admin' && role !== 'teacher') {
-    return NextResponse.json({ error: 'Admins can only invite teachers.' }, { status: 403 })
+  if (caller.role === 'admin' && role === 'admin') {
+    return NextResponse.json({ error: 'Admins can only invite teachers and transport staff.' }, { status: 403 })
   }
 
   // ── Check duplicate ────────────────────────────────────

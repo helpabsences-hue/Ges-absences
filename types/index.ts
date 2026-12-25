@@ -1,6 +1,6 @@
 // src/types/index.ts
 
-export type Role = 'super_admin' | 'admin' | 'teacher' | 'parent' | 'platform_admin'
+export type Role = 'super_admin' | 'admin' | 'teacher' | 'parent' | 'platform_admin' | 'transport'
 export type AttendanceStatus = 'present' | 'absent' | 'late' | 'unmarked'
 export type InvitationStatus = 'pending' | 'accepted'
 export type Day = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday'
@@ -154,7 +154,7 @@ export interface AttendanceWithStudent extends Attendance {
 export interface Invitation {
   id: string
   email: string
-  role: 'admin' | 'teacher'
+  role: 'admin' | 'teacher' | 'transport'
   school_id: string
   token: string
   status: InvitationStatus
@@ -172,7 +172,7 @@ export interface RegisterPayload {
 
 export interface InvitePayload {
   email: string
-  role: 'admin' | 'teacher'
+  role: 'admin' | 'teacher' | 'transport'
 }
 
 export interface AcceptInvitePayload {

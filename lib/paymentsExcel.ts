@@ -72,7 +72,7 @@ export function exportPaymentsExcel(opts: {
         s?.massar_code ?? '',
         groupName[s?.group_id ?? ''] ?? '',
         t[p.type],
-        p.type === 'monthly' ? M[p.month ?? 0] : '',
+        p.type === 'monthly' || p.type === 'transport' ? M[p.month ?? 0] : '',
         p.amount,
         t[p.method],
         p.note ?? '',

@@ -86,6 +86,7 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone()
     if (role === 'teacher')     url.pathname = '/teacher'
     else if (role === 'parent') url.pathname = '/parent'
+    else if (role === 'transport') url.pathname = '/transport'
     else                        url.pathname = '/dashboard'
     return NextResponse.redirect(url)
   }
@@ -103,6 +104,19 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
  
+  // Drivers / accompagnatrices only use /transport
+  if (role === 'transport' && !pathname.startsWith('/transport')) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/transport'
+    return NextResponse.redirect(url)
+  }
+
+  if (role !== 'transport' && pathname.startsWith('/transport')) {
+    const url = request.nextUrl.clone()
+    url.pathname = role === 'teacher' ? '/teacher' : role === 'parent' ? '/parent' : '/dashboard'
+    return NextResponse.redirect(url)
+  }
+
   if (role !== 'teacher' && pathname.startsWith('/teacher')) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'

@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     .eq('token', token)
     .maybeSingle()
 
-  if (!invitation || !['admin', 'teacher'].includes(invitation.role)) {
+  if (!invitation || !['admin', 'teacher', 'transport'].includes(invitation.role)) {
     return NextResponse.json({ error: 'Invalid or expired invitation link.' }, { status: 400 })
   }
   if (invitation.status === 'accepted') {

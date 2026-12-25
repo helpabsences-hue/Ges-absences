@@ -1,7 +1,7 @@
 // lib/payments.ts — shared types, translations and helpers for the payments module
 
 export type Lang = 'fr' | 'en' | 'ar'
-export type PaymentType = 'inscription' | 'monthly' | 'annual'
+export type PaymentType = 'inscription' | 'monthly' | 'annual' | 'transport'
 export type PaymentMethod = 'cash' | 'virement' | 'cheque'
 
 export interface Payment {
@@ -101,6 +101,7 @@ export function receiptNumber(firstPaymentId: string): string {
 export function paymentLabel(p: Payment, lang: Lang): string {
   const t = T[lang]
   return p.type === 'monthly' ? `${t.monthly} — ${MONTH_NAMES[lang][p.month ?? 0]}`
+    : p.type === 'transport' ? `${t.transport} — ${MONTH_NAMES[lang][p.month ?? 0]}`
     : p.type === 'annual' ? t.annual : t.inscription
 }
 
@@ -193,7 +194,7 @@ export const T: Record<Lang, Record<string, string>> = {
     tabGrid: 'Paiements', tabUnpaid: 'Impayés',
     schoolYear: 'Année scolaire', allGroups: 'Tous les groupes', search: 'Rechercher un élève…',
     collectedYear: 'Encaissé (année)', collectedMonth: 'Encaissé ce mois', unpaidStudents: 'Élèves en retard',
-    student: 'Élève', group: 'Groupe', massar: 'Code Massar', inscription: 'Inscription', monthly: 'Mensuel', annual: 'Annuel',
+    student: 'Élève', group: 'Groupe', massar: 'Code Massar', inscription: 'Inscription', monthly: 'Mensuel', annual: 'Annuel', transport: 'Transport',
     paid: 'Payé', unpaid: 'Non payé', upcoming: 'À venir',
     save: 'Enregistrer', saved: 'Enregistré', saving: 'Enregistrement…', cancel: 'Annuler', close: 'Fermer',
     noStudents: 'Aucun élève.',
@@ -214,7 +215,7 @@ export const T: Record<Lang, Record<string, string>> = {
     tabGrid: 'Payments', tabUnpaid: 'Unpaid',
     schoolYear: 'School year', allGroups: 'All groups', search: 'Search a student…',
     collectedYear: 'Collected (year)', collectedMonth: 'Collected this month', unpaidStudents: 'Students behind',
-    student: 'Student', group: 'Group', massar: 'Massar code', inscription: 'Registration', monthly: 'Monthly', annual: 'Annual',
+    student: 'Student', group: 'Group', massar: 'Massar code', inscription: 'Registration', monthly: 'Monthly', annual: 'Annual', transport: 'Transport',
     paid: 'Paid', unpaid: 'Unpaid', upcoming: 'Upcoming',
     save: 'Save', saved: 'Saved', saving: 'Saving…', cancel: 'Cancel', close: 'Close',
     noStudents: 'No students.',
@@ -235,7 +236,7 @@ export const T: Record<Lang, Record<string, string>> = {
     tabGrid: 'الأداءات', tabUnpaid: 'غير المؤدى',
     schoolYear: 'السنة الدراسية', allGroups: 'جميع الفصول', search: 'البحث عن تلميذ…',
     collectedYear: 'المحصل (السنة)', collectedMonth: 'المحصل هذا الشهر', unpaidStudents: 'تلاميذ متأخرون',
-    student: 'التلميذ', group: 'الفصل', massar: 'رمز مسار', inscription: 'التسجيل', monthly: 'شهري', annual: 'سنوي',
+    student: 'التلميذ', group: 'الفصل', massar: 'رمز مسار', inscription: 'التسجيل', monthly: 'شهري', annual: 'سنوي', transport: 'النقل المدرسي',
     paid: 'مؤدى', unpaid: 'غير مؤدى', upcoming: 'قادم',
     save: 'حفظ', saved: 'تم الحفظ', saving: 'جارٍ الحفظ…', cancel: 'إلغاء', close: 'إغلاق',
     noStudents: 'لا يوجد تلاميذ.',

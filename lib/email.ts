@@ -9,7 +9,7 @@ const BASE_URL      = process.env.NEXT_PUBLIC_APP_URL || 'https://attendeffy.ver
 
 interface SendInviteParams {
   to: string
-  role: 'admin' | 'teacher'
+  role: 'admin' | 'teacher' | 'transport'
   schoolName: string
   token: string
   inviterName: string
@@ -22,7 +22,7 @@ export async function sendInvitationEmail({
   const subjectSchool = schoolName
   schoolName  = escapeHtml(schoolName)
   inviterName = escapeHtml(inviterName)
-  const roleLabel  = role === 'admin' ? 'Administrateur' : 'Enseignant'
+  const roleLabel  = role === 'admin' ? 'Administrateur' : role === 'transport' ? 'Personnel du transport scolaire' : 'Enseignant'
 
   const html = `
 <!DOCTYPE html>

@@ -238,6 +238,7 @@ const NAV_LABELS: Record<string, Record<Lang, string>> = {
   '/dashboard/grades':      { fr: 'Notes',            en: 'Grades',         ar: 'النقط'          },
   '/dashboard/reports':     { fr: 'Rapports',         en: 'Reports',        ar: 'التقارير'       },
   '/dashboard/payments':    { fr: 'Paiements',        en: 'Payments',       ar: 'الأداءات'       },
+  '/dashboard/transport':   { fr: 'Transport',        en: 'Transport',      ar: 'النقل المدرسي'  },
   '/dashboard/invitations': { fr: 'Invitations',      en: 'Invitations',    ar: 'الدعوات'        },
   '/dashboard/ai':          { fr: 'AI Assistant',     en: 'AI Assistant',   ar: 'المساعد الذكي'  },
   '/dashboard/settings':    { fr: 'Paramètres',       en: 'Settings',       ar: 'الإعدادات'      },
@@ -292,6 +293,9 @@ const NAV_ITEMS: NavItem[] = [
 
   { href: '/dashboard/payments', roles: ['super_admin','admin'], icon:
     <svg className={IC} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg> },
+
+  { href: '/dashboard/transport', roles: ['super_admin','admin'], icon:
+    <svg className={IC} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M8 17h8M6 17a2 2 0 11-4 0 2 2 0 014 0zm16 0a2 2 0 11-4 0 2 2 0 014 0zM4 15V6a2 2 0 012-2h12a2 2 0 012 2v9M4 10h16M9 4v6m6-6v6"/></svg> },
 
   { href: '/dashboard/invitations', roles: ['super_admin','admin'], icon:
     <svg className={IC} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg> },

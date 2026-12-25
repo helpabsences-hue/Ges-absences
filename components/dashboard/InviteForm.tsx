@@ -54,10 +54,11 @@ export default function InviteForm() {
             <label className="block text-xs font-medium text-slate-400 mb-1.5">Role</label>
             <select
               value={form.role}
-              onChange={(e) => setForm((f) => ({ ...f, role: e.target.value as 'admin' | 'teacher' }))}
+              onChange={(e) => setForm((f) => ({ ...f, role: e.target.value as 'admin' | 'teacher' | 'transport' }))}
               className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
             >
               <option value="teacher">Teacher</option>
+              <option value="transport">Transport (chauffeur / accompagnatrice)</option>
               {canInviteAdmin && <option value="admin">Admin</option>}
             </select>
           </div>
